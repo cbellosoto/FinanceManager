@@ -3,6 +3,7 @@
 //   node tools/simplefin.js connect                      once: paste a setup token
 //   node tools/simplefin.js pull                         list every connected account
 //   node tools/simplefin.js pull --ledger backup.json    also compare balances with your ledger
+//   node tools/simplefin.js import --ledger backup.json  write a copy of the ledger with bank activity added
 // The access link and the downloaded data stay in your home folder, never in this repo.
 "use strict";
 const fs = require("fs"), path = require("path"), os = require("os"), vm = require("vm"), readline = require("readline");
@@ -113,6 +114,82 @@ function compare(STS, db, accounts, map) {
   return { rows, uncovered };
 }
 
+// Banks often stamp a date-only transaction just after midnight US Eastern or Central, so read the UTC
+// calendar date; local time would move it to the previous day further west.
+const txnDay = epoch => new Date(epoch * 1000).toISOString().slice(0, 10);
+const daysApart = (a, b) => Math.abs(Date.parse(a) - Date.parse(b)) / 86400000;
+const PAYMENT = /payment|pymt|\bpmt\b|autopay|directpay|thank you/i;
+const REBALANCED = /rebalance: not verified/; // old scheduled rows that were set aside, not deleted
+
+// Fold bank activity into a ledger, then make each connected balance equal the bank's. Safe to repeat:
+// every row taken from the bank remembers its transaction id.
+function merge(STS, db, accounts, map) {
+  const today = STS.asOf(db);
+  const known = new Set(db.ledger.map(e => e.bankId).filter(Boolean));
+  let id = Math.max(db.nextId || 1, ...db.ledger.map(e => +e.id + 1));
+  const report = [], targets = [];
+  for (const a of accounts) {
+    const name = map[a.id];
+    if (!name) continue;
+    const card = db.cards.find(x => x.name === name), account = db.accounts.find(x => x.name === name);
+    if (!card && !account) { report.push({ name, missing: true }); continue; }
+    const r = { name, added: [], confirmed: [], had: 0, pending: 0 };
+    const txns = (a.transactions || []).map(t => ({ t, date: txnDay(t.transacted_at || t.posted) })).sort((x, y) => x.date.localeCompare(y.date));
+    for (const { t, date } of txns) {
+      if (t.pending || !t.posted) { r.pending++; continue; }
+      const key = a.id + ":" + t.id;
+      if (known.has(key)) { r.had++; continue; }
+      const amount = STS.r2(+t.amount);
+      const payment = !!card && amount > 0 && PAYMENT.test(t.description + " " + (t.payee || ""));
+      const want = payment ? -amount : amount;
+      const fits = e => !e.bankId && (e.status !== "Void" || REBALANCED.test(e.notes)) &&
+        (card ? e.cardName === name && (e.type === "card_payment") === payment : e.source === name || e.dest === name) &&
+        Math.abs(e.amount - want) < 0.005 && daysApart(e.date, date) <= (payment ? 10 : 5);
+      const rank = e => ["Cleared", "Pending", "Void"].indexOf(e.status);
+      const match = db.ledger.filter(fits).sort((x, y) => rank(x) - rank(y) || daysApart(x.date, date) - daysApart(y.date, date))[0];
+      if (match) {
+        match.bankId = key;
+        if (match.status === "Cleared") { r.had++; continue; }
+        // a bill that also pays down a debt is two rows; confirm both
+        const pair = match.recurringId ? db.ledger.filter(e => e !== match && e.recurringId === match.recurringId && e.date === match.date && !e.cashImpact) : [];
+        for (const e of [match, ...pair]) { e.status = "Cleared"; e.date = date; e.notes = "confirmed by bank"; }
+        r.confirmed.push(match);
+        continue;
+      }
+      const row = { id: id++, date, description: t.payee || t.description, category: "", source: "", dest: "", payMethod: "", cardName: "",
+        mandatory: false, status: "Cleared", inSTS: !payment, recurringId: "", notes: "bank: " + t.description, bankId: key };
+      if (payment) Object.assign(row, { type: "card_payment", amount: want, source: card.payFrom || "", dest: name, cardName: name, payMethod: "ACH", cashImpact: true, category: "Transfer" });
+      else if (card) Object.assign(row, { type: amount > 0 ? "refund" : "card_purchase", amount, dest: name, cardName: name, payMethod: "Card", cashImpact: false });
+      else Object.assign(row, { type: amount > 0 ? "income" : "cash_expense", amount, [amount > 0 ? "dest" : "source"]: name, payMethod: amount > 0 ? "ACH" : "Debit", cashImpact: true });
+      db.ledger.push(row);
+      r.added.push(row);
+    }
+    report.push(r);
+    targets.push({ a, r, card, account });
+  }
+  db.nextId = id;
+  // Balances last, so a payment added for one account is already there when another is anchored.
+  for (const { a, r, card, account } of targets) {
+    const asOf = day(a["balance-date"]);
+    if (daysApart(asOf, today) > 3) { r.stale = asOf; continue; } // don't overwrite with an old figure
+    const target = card || account;
+    target.reconciledThrough = today;
+    target.balance = 0;
+    const activity = card ? STS.cardOwedNow(db, card) : STS.accountBalanceNow(db, account);
+    target.balance = STS.r2((card ? -a.balance : +a.balance) - activity); // today's rows are inside the bank figure
+  }
+  return report;
+}
+
+function printMerge(report) {
+  for (const r of report) {
+    if (r.missing) { console.log(`  no ledger account or card named "${r.name}"`); continue; }
+    console.log(`\n${r.name}: ${r.added.length} added, ${r.confirmed.length} scheduled items confirmed, ${r.had} already there, ${r.pending} still pending at the bank`);
+    for (const e of r.confirmed) console.log(`  confirmed ${e.date} ${money(e.amount)}  ${e.description}`);
+    if (r.stale) console.log(`  balance NOT updated: the bank's figure is from ${r.stale}. Reconnect on the Bridge.`);
+  }
+}
+
 function askHidden(question) {
   if (!process.stdin.isTTY) return Promise.resolve(fs.readFileSync(0, "utf8"));
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: true });
@@ -137,7 +214,8 @@ async function main(argv) {
     return;
   }
 
-  if (command === "pull") {
+  if (command === "pull" || command === "import") {
+    if (command === "import" && !option("--ledger")) throw new Error("import needs --ledger with a fresh export from the app");
     if (!fs.existsSync(accessFile)) throw new Error("not connected yet: run  node tools/simplefin.js connect");
     const now = Math.floor(Date.now() / 1000);
     const since = option("--since") ? Math.floor(Date.parse(option("--since") + "T00:00:00Z") / 1000) : now - WINDOW;
@@ -159,6 +237,18 @@ async function main(argv) {
     const ledger = option("--ledger");
     if (!ledger) return;
     const mapFile = path.join(dirs().config, "accounts.json");
+    if (command === "import") {
+      if (!fs.existsSync(mapFile)) throw new Error("say which account is which in " + mapFile + " first");
+      const STS = loadEngine(), db = JSON.parse(fs.readFileSync(ledger, "utf8"));
+      const before = STS.computeAll(db).sts;
+      printMerge(merge(STS, db, data.accounts, JSON.parse(fs.readFileSync(mapFile, "utf8"))));
+      const stamp = new Date().toLocaleString("sv-SE").replace(" ", "-").replace(/:/g, "").slice(0, 15);
+      const target = option("--out") || path.join(path.dirname(path.resolve(ledger)), `safe-to-spend-simplefin-${stamp}.json`);
+      fs.writeFileSync(target, JSON.stringify(db, null, 2), { flag: "wx", mode: 0o600 }); // never overwrites
+      console.log(`\nSafe to Spend: ${before.toFixed(2)} before, ${STS.computeAll(db).sts.toFixed(2)} after`);
+      console.log("Wrote " + target + "\nReview it, then load it in the app with Backup > Import from JSON.");
+      return;
+    }
     if (!fs.existsSync(mapFile)) {
       console.log('\nTo compare, list which account is which in ' + mapFile + ' as { "id": "ledger name", ... }');
       return;
@@ -170,8 +260,8 @@ async function main(argv) {
     return;
   }
 
-  console.log("usage: node tools/simplefin.js connect | pull [--since YYYY-MM-DD] [--ledger backup.json]");
+  console.log("usage: node tools/simplefin.js connect | pull [--since YYYY-MM-DD] [--ledger backup.json] | import --ledger backup.json [--since YYYY-MM-DD]");
 }
 
-module.exports = { claim, fetchAccounts, fetchHistory, compare, loadEngine, main };
+module.exports = { claim, fetchAccounts, fetchHistory, compare, merge, loadEngine, main };
 if (require.main === module) main(process.argv.slice(2)).catch(e => { console.error("Error: " + e.message); process.exit(1); });

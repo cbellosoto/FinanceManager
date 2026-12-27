@@ -60,6 +60,38 @@ const rejects = async p => p.then(() => null, e => e.message);
   ok("card debt reported as negative matches the ledger", rows[1].bank === 50 && rows[1].diff === 0);
   ok("accounts without a bank feed are listed", uncovered.join() === "Cash");
 
+  { // import: fold a card's bank activity into a ledger
+    const noon = d => Date.parse(d + "T12:00:00Z") / 1000;
+    const tx = (id, date, amount, description) => ({ id, posted: noon(date), amount, description });
+    const bill = (id, extra) => ({ id, date: "2026-10-01", type: "recurring", amount: -85, description: "Medical", recurringId: "MED",
+      cardName: "Visa", cashImpact: false, status: "Void", notes: "voided at 2026-12-27 rebalance: not verified", ...extra });
+    const book = {
+      settings: { asOfMode: "fixed", asOfDate: "2026-12-27" }, nextId: 10,
+      accounts: [{ name: "Checking", balance: 500, reconciledThrough: "2026-12-27", spendable: true }],
+      cards: [{ name: "Visa", balance: 300, reconciledThrough: "2026-12-27", payFrom: "Checking", treatAs: "Card" },
+              { name: "Loan", balance: 1000, reconciledThrough: "2026-09-13", treatAs: "Debt" }],
+      ledger: [bill(1), bill(2, { type: "card_payment", cardName: "Loan" }),
+               { id: 3, date: "2026-12-20", type: "card_purchase", amount: -20, description: "typed by hand", cardName: "Visa", status: "Cleared", notes: "" }]
+    };
+    const feed = [{ id: "v", balance: "-321.00", "balance-date": noon("2026-12-27"), transactions: [
+      tx("a", "2026-10-02", "-85.00", "MEDICAL"), tx("b", "2026-12-14", "460.00", "DIRECTPAY FULL BALANCE"),
+      tx("c", "2026-12-21", "-20.00", "SHOP"), { ...tx("d", "2026-12-21", "-20.00", "SHOP"), posted: Date.parse("2026-12-21T05:01:00Z") / 1000 }, tx("e", "2026-12-27", "-7.00", "TODAY"),
+      { ...tx("f", "2026-12-27", "-9.00", "HOLD"), pending: true }] }];
+    const [r] = sf.merge(STS, book, feed, { v: "Visa" });
+    const row = n => book.ledger.find(e => e.bankId === "v:" + n);
+    ok("set-aside bill is confirmed with the bank date", row("a").id === 1 && row("a").status === "Cleared" && row("a").date === "2026-10-02");
+    ok("its debt paydown is confirmed too", STS.cardOwedNow(book, book.cards[1]) === 915);
+    ok("payment is recognised", row("b").type === "card_payment" && row("b").amount === -460 && row("b").cashImpact);
+    ok("a hand-typed row absorbs only one bank transaction", row("c").id === 3 && row("d").id !== 3 && r.added.length === 3);
+    ok("a midnight stamp keeps the bank's date", row("d").date === "2026-12-21");
+    ok("pending bank items are left out", r.pending === 1 && !row("f"));
+    ok("card balance equals the bank's", STS.cardOwedNow(book, book.cards[0]) === 321);
+    ok("history leaves the paying account alone", STS.accountBalanceNow(book, book.accounts[0]) === 500);
+    const size = book.ledger.length;
+    const [again] = sf.merge(STS, book, feed, { v: "Visa" });
+    ok("running it again adds nothing", book.ledger.length === size && again.added.length === 0 && STS.cardOwedNow(book, book.cards[0]) === 321);
+  }
+
   console.log(`ok ${passed} passed, ${failed} failed`);
   process.exit(failed ? 1 : 0);
 })();

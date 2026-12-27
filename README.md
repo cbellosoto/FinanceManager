@@ -159,6 +159,9 @@ transactions. It does not provide statement balances or due dates, so those stil
 3. `node tools/simplefin.js pull` lists balances. Add `--since 2026-10-01` for older transactions, or
    `--ledger your-backup.json` to compare with the app. The comparison needs
    `~/.config/safe-to-spend/accounts.json`, such as `{ "bank account id": "Citi Checking" }`.
+4. `node tools/simplefin.js import --ledger your-backup.json` writes a new copy with bank activity added and
+   connected balances updated. Review it, then use **Backup → Import from JSON**. Export a fresh backup first
+   each time, because importing replaces everything in the app.
 
 The access link is saved in `~/.config/safe-to-spend/` and downloads in `~/.local/share/safe-to-spend/`,
 both readable only by you. Anyone holding the access link can read your transactions, so never commit it.
