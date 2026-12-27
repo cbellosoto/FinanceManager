@@ -148,6 +148,21 @@ JSON**. Once the multi-user backend below is deployed, both people's devices syn
 Export/Import JSON is then just an extra safety-net backup, and the one-time way to migrate
 whatever you already had in local storage into the shared database (see below).
 
+## Pulling bank data with SimpleFIN (optional)
+
+[SimpleFIN Bridge](https://beta-bridge.simplefin.org) is a paid, read-only feed of bank and card balances and
+transactions. It does not provide statement balances or due dates, so those still go in through **Reconcile**.
+`tools/simplefin.js` needs Node 18+ and no packages.
+
+1. On the Bridge: sign in, subscribe, connect your banks, and create a setup token.
+2. In a terminal: `node tools/simplefin.js connect`, then paste the token. It works once.
+3. `node tools/simplefin.js pull` lists balances. Add `--since 2026-10-01` for older transactions, or
+   `--ledger your-backup.json` to compare with the app. The comparison needs
+   `~/.config/safe-to-spend/accounts.json`, such as `{ "bank account id": "Citi Checking" }`.
+
+The access link is saved in `~/.config/safe-to-spend/` and downloads in `~/.local/share/safe-to-spend/`,
+both readable only by you. Anyone holding the access link can read your transactions, so never commit it.
+
 ## Multi-user access (Google Sign-In + Hostinger)
 
 By default this app is 100% client-side. To let two people (e.g. spouses) share one set of data
