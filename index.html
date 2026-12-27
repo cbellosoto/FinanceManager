@@ -103,11 +103,7 @@
     border-radius: 10px; padding: 10px 14px; margin-top: 12px; font-size: 14px;
   }
   .banner.warn { background: var(--warn-bg); color: var(--warn-text); }
-  .banner.bad { background: var(--bad-bg); color: var(--bad-text); }
   .banner button { flex-shrink: 0; }
-  .env-bar { height: 6px; background: var(--hairline); border-radius: 99px; overflow: hidden; min-width: 72px; }
-  .env-bar > i { display: block; height: 100%; background: var(--accent); max-width: 100%; }
-  .env-bar.over > i { background: var(--bad-text); width: 100%; }
   .note { color: var(--muted); font-size: 12.5px; margin-top: 10px; }
   /* ---- runway ---- */
   details.runway { margin-top: 14px; }
@@ -347,7 +343,6 @@
   <nav class="tabs" id="tabRow">
     <button data-tab="ledger">Ledger</button>
     <button data-tab="cards">Cards</button>
-    <button data-tab="envelopes">Envelopes</button>
     <button data-tab="accounts">Accounts</button>
     <button data-tab="recurring">Recurring</button>
     <button data-tab="import">Import CSV</button>
@@ -444,63 +439,6 @@
     payment (full / minimum / custom, per autopay) — which then shows under <b>Scheduled to pay</b>. Leave the payment
     <b>Scheduled</b> to queue it, or set it <b>Already paid</b> once the cash has actually left checking; set a
     <i>Payment date</i> earlier than the due date if you pay ahead.</p>
-  </section>
-
-  <section class="panel card" id="panel-envelopes">
-    <h2>Envelopes</h2>
-    <p class="hint">Budget layer over the ledger — remaining is always <b>funded − spent</b>, never a stored balance.
-    Safe-to-spend is unchanged. Fixed bills are derived from Recurring (not funded here).</p>
-    <div class="modes" id="envPhaseRow" role="group" aria-label="Budget phase">
-      <button type="button" data-envphase="1">Phase 1 — debt payoff</button>
-      <button type="button" data-envphase="2">Phase 2 — debts cleared</button>
-    </div>
-    <div id="envReviewBanner"></div>
-    <div class="frow" style="margin-top:12px">
-      <div class="f"><span>Funded through</span><div id="envFundedThrough" style="font-weight:600">—</div></div>
-      <button class="primary" type="button" id="envFundPaycheckBtn">Fund paycheck</button>
-      <button class="ghost" type="button" id="envFundRentBtn">Fund rent receipt</button>
-      <button class="ghost" type="button" id="envMoveBtn">Move money</button>
-      <button class="ghost" type="button" id="envEditPlanBtn">Edit plan targets</button>
-    </div>
-    <p class="hint" id="envCycleLine"></p>
-    <p class="hint" id="envPlanTotalLine"></p>
-    <h2 style="margin-top:18px">Funded envelopes</h2>
-    <div class="scroll-x">
-      <table>
-        <thead id="envHead"><tr>
-          <th data-sort="name">Envelope<span class="sort-arrow" data-key="name"></span></th>
-          <th class="num" data-sort="monthly">Monthly<span class="sort-arrow" data-key="monthly"></span></th>
-          <th class="num" data-sort="perEvent">Per event<span class="sort-arrow" data-key="perEvent"></span></th>
-          <th class="num" data-sort="funded">Funded<span class="sort-arrow" data-key="funded"></span></th>
-          <th class="num" data-sort="spent">Spent (cycle)<span class="sort-arrow" data-key="spent"></span></th>
-          <th class="num" data-sort="remaining">Remaining<span class="sort-arrow" data-key="remaining"></span></th>
-          <th data-sort="bar">bar</th>
-        </tr></thead>
-        <tbody id="envBody"></tbody>
-      </table>
-    </div>
-    <h2 style="margin-top:18px">Fixed bills (derived)</h2>
-    <p class="hint">These already sit in Recurring / the projection. No funding action, no remaining to spend.</p>
-    <div class="scroll-x">
-      <table>
-        <thead><tr>
-          <th>Envelope</th>
-          <th class="num">Monthly</th>
-          <th>Next due</th>
-          <th>This cycle</th>
-        </tr></thead>
-        <tbody id="envFixedBody"></tbody>
-      </table>
-    </div>
-    <h2 style="margin-top:18px">Funding log</h2>
-    <div class="scroll-x">
-      <table>
-        <thead><tr>
-          <th>Date</th><th>Event</th><th>Phase</th><th class="num">Total</th><th>Source</th><th></th>
-        </tr></thead>
-        <tbody id="envLogBody"></tbody>
-      </table>
-    </div>
   </section>
 
   <section class="panel card" id="panel-accounts">
@@ -634,18 +572,6 @@
     <p class="hint">Paydays roll forward automatically — once a payday passes, the window moves to the next one.
     The seed data uses a fixed “today” of 2024-07-12 so it matches the reference workbook; switch to the real
     date when you load your own numbers.</p>
-    <h2 style="margin-top:22px">Category mappings</h2>
-    <p class="hint">Choose which envelope a category label feeds. Mappings apply to new entries and can suggest assignments for rows still in review. Rows already filed keep their envelope.</p>
-    <div class="frow"><button class="ghost" type="button" id="addCategoryMappingBtn">Add mapping</button></div>
-    <div id="categoryMappingsList"></div>
-    <h2 style="margin-top:22px">Categories are envelopes</h2>
-    <p class="hint">Each spend <b>category</b> is an envelope bucket (same names as the Envelopes tab).
-    Preview first — apply rewrites the category to the envelope name and stamps <code>envelopeId</code> once.
-    Mixed merchants (Amazon, Walmart, Costco, Sam&apos;s) stay unassigned unless their category has a mapping. Transfers, paychecks, and rent income are not envelopes. Safe-to-spend math is unchanged.</p>
-    <div class="frow">
-      <button class="ghost" type="button" id="envRemapPreviewBtn">Preview category alignment</button>
-    </div>
-    <div id="envRemapPreview"></div>
   </section>
 </div>
 
@@ -662,9 +588,9 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
     <span>Cards</span>
   </button>
-  <button class="bt-btn" data-tab="envelopes">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7z"/><path d="M8 7V5.5A2.5 2.5 0 0 1 10.5 3h3A2.5 2.5 0 0 1 16 5.5V7"/><path d="M4 12h16"/></svg>
-    <span>Envelopes</span>
+  <button class="bt-btn" data-tab="accounts">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="12" rx="2"/><circle cx="16" cy="13" r="1.6"/></svg>
+    <span>Accounts</span>
   </button>
   <button class="bt-btn" id="moreTabBtn">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg>
@@ -676,7 +602,6 @@
 <dialog id="moreDlg">
   <h3>More</h3>
   <div>
-    <button class="sheet-item" data-tab="accounts">Accounts</button>
     <button class="sheet-item" data-tab="recurring">Recurring bills &amp; income</button>
     <button class="sheet-item" data-tab="import">Import CSV</button>
     <button class="sheet-item" data-tab="backup">Backup &amp; restore</button>
@@ -1275,748 +1200,6 @@ const STS = (() => {
     };
   }
 
-
-  // ---------- Envelope categorization (Phase 1) ----------
-  // Stable ids from docs/envelopes-design.md §2. Spent math (Phase 2) reads row.envelopeId only.
-  const ENVELOPE_DEFS = [
-    { id: "mortgage", name: "KC Mortgage", kind: "fixed", monthly1: 1189.29, monthly2: 1189.29, fundedBy: "recurring" },
-    { id: "el-paso-rent", name: "El Paso Rent", kind: "fixed", monthly1: 800.00, monthly2: 800.00, fundedBy: "recurring" },
-    { id: "mobile-phone", name: "Mobile Phone", kind: "fixed", monthly1: 71.81, monthly2: 71.81, fundedBy: "recurring" },
-    { id: "home-internet", name: "Home Internet", kind: "fixed", monthly1: 35.34, monthly2: 35.34, fundedBy: "recurring" },
-    { id: "household-utilities", name: "Household Utilities", kind: "variable", monthly1: 330.00, monthly2: 330.00, fundedBy: "paycheck" },
-    { id: "groceries", name: "Groceries", kind: "variable", monthly1: 940.00, monthly2: 940.00, fundedBy: "paycheck" },
-    { id: "restaurants", name: "Restaurants", kind: "variable", monthly1: 300.00, monthly2: 400.00, fundedBy: "paycheck" },
-    { id: "gas", name: "Gas", kind: "variable", monthly1: 150.00, monthly2: 150.00, fundedBy: "paycheck" },
-    { id: "health-insurance", name: "Health Insurance", kind: "fixed", monthly1: 219.63, monthly2: 219.63, fundedBy: "recurring" },
-    { id: "life-insurance", name: "Life Insurance", kind: "fixed", monthly1: 105.27, monthly2: 105.27, fundedBy: "recurring" },
-    { id: "car-insurance-sinking", name: "Car Insurance Sinking Fund", kind: "sinking", monthly1: 50.00, monthly2: 50.00, fundedBy: "paycheck" },
-    { id: "medical-financing", name: "Medical Financing", kind: "paused", monthly1: 0, monthly2: 0, fundedBy: "" },
-    { id: "providence-plan", name: "Providence Payment Plan", kind: "fixed", monthly1: 135.41, monthly2: 0, fundedBy: "recurring" },
-    { id: "ui-health-plan", name: "UI Health Payment Plan", kind: "fixed", monthly1: 100.00, monthly2: 0, fundedBy: "recurring" },
-    { id: "oop-medical", name: "Out-of-Pocket Medical", kind: "variable", monthly1: 75.00, monthly2: 75.00, fundedBy: "paycheck" },
-    { id: "elisa-spend", name: "Elisa Spend", kind: "variable", monthly1: 150.00, monthly2: 150.00, fundedBy: "paycheck" },
-    { id: "elisa-savings", name: "Elisa Savings", kind: "fixed", monthly1: 86.67, monthly2: 86.67, fundedBy: "recurring" },
-    { id: "sara-personal-care", name: "Sara Personal Care", kind: "variable", monthly1: 150.00, monthly2: 150.00, fundedBy: "paycheck" },
-    { id: "cats", name: "Cats", kind: "variable", monthly1: 60.00, monthly2: 60.00, fundedBy: "paycheck" },
-    { id: "pest-control", name: "Pest Control", kind: "variable", monthly1: 87.00, monthly2: 87.00, fundedBy: "paycheck" },
-    { id: "subscriptions", name: "Subscriptions & Digital Services", kind: "variable", monthly1: 60.00, monthly2: 60.00, fundedBy: "paycheck" },
-    { id: "annual-renewals", name: "Known Annual Renewals", kind: "sinking", monthly1: 27.00, monthly2: 27.00, fundedBy: "paycheck" },
-    { id: "rental-tax-reserve", name: "Rental Tax Reserve", kind: "sinking", monthly1: 300.00, monthly2: 300.00, fundedBy: "rent" },
-    { id: "maintenance-reserve", name: "Home & Rental Maintenance Reserve", kind: "sinking", monthly1: 100.00, monthly2: 100.00, fundedBy: "rent" },
-    { id: "christopher-fun", name: "Christopher Personal & Fun", kind: "variable", monthly1: 150.00, monthly2: 150.00, fundedBy: "paycheck" },
-    { id: "sara-fun", name: "Sara Personal & Fun", kind: "variable", monthly1: 150.00, monthly2: 150.00, fundedBy: "paycheck" },
-    { id: "extra-debt-payoff", name: "Extra Debt Payoff", kind: "goal", monthly1: 0, monthly2: 0, fundedBy: "manual" },
-    { id: "emergency-savings", name: "Emergency Savings", kind: "goal", monthly1: 300.00, monthly2: 400.00, fundedBy: "paycheck" },
-    { id: "investing", name: "Investing", kind: "goal", monthly1: 300.00, monthly2: 400.00, fundedBy: "paycheck" },
-    { id: "buffer", name: "Unassigned Buffer", kind: "buffer", monthly1: 77.57, monthly2: 12.98, fundedBy: "paycheck" }
-  ];
-  const ENVELOPE_BY_ID = Object.fromEntries(ENVELOPE_DEFS.map(e => [e.id, e]));
-  const ENVELOPE_NAME_BY_ID = Object.fromEntries(ENVELOPE_DEFS.map(e => [e.id, e.name]));
-
-  // Free-text category / display label → stable envelope id (legacy map + canonical names).
-  const LEGACY_CATEGORY_MAP = {
-    "kc mortgage": "mortgage", "mortgage": "mortgage", "housing": "mortgage",
-    "el paso rent": "el-paso-rent", "rent": "el-paso-rent",
-    "mobile phone": "mobile-phone", "phone": "mobile-phone",
-    "home internet": "home-internet", "internet": "home-internet",
-    "household utilities": "household-utilities", "utilities": "household-utilities", "utility": "household-utilities",
-    "electric": "household-utilities", "water": "household-utilities", "gas utility": "household-utilities",
-    "groceries": "groceries", "grocery": "groceries",
-    "restaurants": "restaurants", "dining": "restaurants", "dining out": "restaurants", "restaurant": "restaurants",
-    "food & drink": "restaurants", "food and drink": "restaurants",
-    "gas": "gas", "fuel": "gas",
-    "health insurance": "health-insurance",
-    "life insurance": "life-insurance",
-    "car insurance sinking fund": "car-insurance-sinking", "car insurance": "car-insurance-sinking",
-    "medical financing": "medical-financing",
-    "providence payment plan": "providence-plan", "providence": "providence-plan",
-    "ui health payment plan": "ui-health-plan", "ui health": "ui-health-plan",
-    "out-of-pocket medical": "oop-medical", "oop medical": "oop-medical", "medical": "oop-medical", "health": "oop-medical",
-    "elisa spend": "elisa-spend", "elisa — needs": "elisa-spend", "elisa needs": "elisa-spend", "elisa": "elisa-spend",
-    "elisa savings": "elisa-savings",
-    "sara personal care": "sara-personal-care", "personal care": "sara-personal-care",
-    "cats": "cats", "pet": "cats", "pets": "cats",
-    "pest control": "pest-control",
-    "subscriptions & digital services": "subscriptions", "subscriptions": "subscriptions",
-    "subscription": "subscriptions", "streaming": "subscriptions",
-    "known annual renewals": "annual-renewals", "annual renewals": "annual-renewals",
-    "membership": "annual-renewals",
-    "rental tax reserve": "rental-tax-reserve",
-    "home & rental maintenance reserve": "maintenance-reserve", "maintenance reserve": "maintenance-reserve", "maintenance": "maintenance-reserve",
-    "maintance": "maintenance-reserve",
-    "christopher personal & fun": "christopher-fun", "christopher fun": "christopher-fun", "discretionary": "christopher-fun",
-    "christopher": "christopher-fun",
-    "sara personal & fun": "sara-fun", "sara fun": "sara-fun",
-    "sara": "sara-fun",
-    "entertainment": "christopher-fun",
-    "tip": "restaurants",
-    "dentist": "oop-medical", "medicine": "oop-medical", "medical payment": "oop-medical",
-    "pay-as-you-go": "subscriptions",
-    "extra debt payoff": "extra-debt-payoff", "debt payoff": "extra-debt-payoff", "financing": "extra-debt-payoff",
-    "emergency savings": "emergency-savings", "emergency fund": "emergency-savings",
-    "investing": "investing", "investment": "investing",
-    "unassigned buffer": "buffer", "buffer": "buffer"
-  };
-
-  // Description substring rules (first match wins). Manual-review merchants stay null.
-  const MANUAL_REVIEW_MERCHANTS = ["amazon", "amzn", "walmart", "wal-mart", "costco", "sam's", "sams club", "sam's club"];
-  const ORDERED_TRANSACTION_RULES = [
-    { re: /\b(providence)\b/i, id: "providence-plan" },
-    { re: /\b(ui\s*health|university of iowa)\b/i, id: "ui-health-plan" },
-    { re: /\b(mortgage|loandepot|rocket mortgage|kc mortgage)\b/i, id: "mortgage" },
-    { re: /\b(rent|tenant|el paso)\b/i, id: "el-paso-rent" },
-    { re: /\b(verizon|t-?mobile|at&t|att wireless|mint mobile)\b/i, id: "mobile-phone" },
-    { re: /\b(spectrum|comcast|xfinity|google fiber|cox)\b/i, id: "home-internet" },
-    { re: /\b(electric|power co|water bill|utility|utilities|pg&e|kcp&l|evergy)\b/i, id: "household-utilities" },
-    { re: /\b(grocery|grocer|aldi|trader joe|whole foods|kroger|hy-?vee|safeway|food lion)\b/i, id: "groceries" },
-    { re: /\b(restaurant|cafe|coffee|starbucks|mcdonald|chipotle|dining|doordash|ubereats|grubhub)\b/i, id: "restaurants" },
-    { re: /\b(shell|bp\b|exxon|chevron|gas station|fuel|casey'?s|qt\b|quiktrip)\b/i, id: "gas" },
-    { re: /\b(health insurance|blue cross|aetna|cigna|unitedhealthcare|uhc|united health)\b/i, id: "health-insurance" },
-    { re: /\b(life insurance|northwestern mutual|new york life|primerica)\b/i, id: "life-insurance" },
-    { re: /\b(sierra\s*providen)\b/i, id: "providence-plan" },
-    { re: /\b(geico|progressive|state farm|allstate|car insurance|auto insurance)\b/i, id: "car-insurance-sinking" },
-    { re: /\b(pharmacy|cvs|walgreens|rite aid|doctor|dental|medical|hospital|urgent care)\b/i, id: "oop-medical" },
-    { re: /\b(elisa)\b/i, id: "elisa-spend" },
-    { re: /\b(pest|orkin|terminix)\b/i, id: "pest-control" },
-    { re: /\b(cat|petco|petsmart|vet\b|veterinary)\b/i, id: "cats" },
-    { re: /\b(netflix|hulu|spotify|disney\+|apple\.com\/bill|google\s*storage|subscription|gym)\b/i, id: "subscriptions" },
-    { re: /\b(aaa|annual membership)\b/i, id: "annual-renewals" },
-    { re: /\b(vanguard|fidelity|schwab|robinhood|invest)\b/i, id: "investing" },
-    { re: /\b(savings transfer|emergency fund)\b/i, id: "emergency-savings" }
-  ];
-
-  function normCatKey(s) {
-    return String(s || "").trim().toLowerCase().replace(/\s+/g, " ");
-  }
-  function isManualReviewMerchant(desc) {
-    const d = String(desc || "").toLowerCase();
-    return MANUAL_REVIEW_MERCHANTS.some(m => d.includes(m));
-  }
-  function envelopeName(id) {
-    return id && ENVELOPE_NAME_BY_ID[id] ? ENVELOPE_NAME_BY_ID[id] : "";
-  }
-  function envelopeKind(id) {
-    return id && ENVELOPE_BY_ID[id] ? ENVELOPE_BY_ID[id].kind : null;
-  }
-  // Resolve category text + description → { envelopeId, category, needsReview, why }.
-  // Transfers / income / card payments get null envelopeId (not envelope spending).
-  const NON_SPEND_CATS = {
-    "transfer": 1, "income": 1, "refund": 1, "rf1": 1, "interest": 1,
-    "transfer from savings": 1, "business": 1, "rental": 1
-  };
-  function isCanonicalCategory(cat) {
-    const k = normCatKey(cat);
-    if (!k) return null;
-    if (ENVELOPE_BY_ID[cat]) return cat;
-    const mapped = LEGACY_CATEGORY_MAP[k];
-    if (mapped && normCatKey(envelopeName(mapped)) === k) return mapped;
-    return null;
-  }
-  function validateUserCategoryMapping(label, envelopeId) {
-    const key = normCatKey(label);
-    if (!key) return { ok: false, reason: "Enter a category label." };
-    if (["__proto__", "prototype", "constructor"].includes(key)) return { ok: false, reason: "That label is reserved." };
-    if (NON_SPEND_CATS[key]) return { ok: false, reason: "That label is reserved for non-spending transactions." };
-    if (isCanonicalCategory(key)) return { ok: false, reason: "That name is already an envelope. Pick a different label." };
-    const target = ENVELOPE_BY_ID[envelopeId];
-    if (!target) return { ok: false, reason: "Pick an envelope." };
-    if (target.kind === "fixed") return { ok: false, reason: "Fixed envelopes are derived from recurring bills and cannot be mapping targets." };
-    return { ok: true, key, envelopeId, paused: target.kind === "paused",
-      overridesBuiltIn: Object.prototype.hasOwnProperty.call(LEGACY_CATEGORY_MAP, key) };
-  }
-  function setUserCategoryMapping(db, label, envelopeId, previousLabel) {
-    const result = validateUserCategoryMapping(label, envelopeId);
-    if (!result.ok) return result;
-    ensureEnvelopes(db);
-    const map = db.envelopePlan.userCategoryMap;
-    const previousKey = normCatKey(previousLabel);
-    const replaced = Object.prototype.hasOwnProperty.call(map, result.key);
-    if (previousKey && previousKey !== result.key) delete map[previousKey];
-    map[result.key] = envelopeId;
-    return { ...result, replaced };
-  }
-  function deleteUserCategoryMapping(db, label) {
-    ensureEnvelopes(db);
-    const key = normCatKey(label);
-    if (!Object.prototype.hasOwnProperty.call(db.envelopePlan.userCategoryMap, key)) return false;
-    delete db.envelopePlan.userCategoryMap[key];
-    return true;
-  }
-  function userCategoryMappings(db) {
-    ensureEnvelopes(db);
-    return Object.entries(db.envelopePlan.userCategoryMap).map(([label, envelopeId]) => ({
-      label, envelopeId, name: envelopeName(envelopeId),
-      overridesBuiltIn: Object.prototype.hasOwnProperty.call(LEGACY_CATEGORY_MAP, label),
-      paused: envelopeKind(envelopeId) === "paused"
-    })).sort((a, b) => a.label.localeCompare(b.label));
-  }
-  function resolveEnvelopeAssignment({ description, category, type, userCategoryMap } = {}) {
-    const desc = String(description || "");
-    const cat = String(category || "").trim();
-    const t = String(type || "");
-    const catKey = normCatKey(cat);
-
-    if (t === "card_payment" || t === "income" || NON_SPEND_CATS[catKey]) {
-      return { envelopeId: null, category: cat || (t === "card_payment" ? "Transfer" : cat), needsReview: false, why: "non-spend type" };
-    }
-    const canonical = isCanonicalCategory(cat);
-    if (canonical) return { envelopeId: canonical, category: envelopeName(canonical), needsReview: false, why: "category is envelope" };
-    if ((!t || SPENT_TYPES[t]) && userCategoryMap && Object.prototype.hasOwnProperty.call(userCategoryMap, catKey)) {
-      const userId = userCategoryMap[catKey];
-      if (ENVELOPE_BY_ID[userId] && envelopeKind(userId) !== "fixed") {
-        return { envelopeId: userId, category: envelopeName(userId), needsReview: false, why: "user category map" };
-      }
-    }
-    if (isManualReviewMerchant(desc)) {
-      const mapped = LEGACY_CATEGORY_MAP[catKey];
-      return { envelopeId: null, category: mapped ? envelopeName(mapped) : cat, needsReview: true, why: "mixed merchant — needs human pick" };
-    }
-    for (const rule of ORDERED_TRANSACTION_RULES) {
-      if (rule.re.test(desc)) {
-        return { envelopeId: rule.id, category: envelopeName(rule.id), needsReview: false, why: "description rule" };
-      }
-    }
-    if (cat) {
-      const mapped = LEGACY_CATEGORY_MAP[catKey];
-      if (mapped) return { envelopeId: mapped, category: envelopeName(mapped) || cat, needsReview: false, why: "category map" };
-    }
-    if (cat) return { envelopeId: null, category: cat, needsReview: true, why: "uncategorized label" };
-    return { envelopeId: null, category: "", needsReview: true, why: "no match" };
-  }
-  // Category text typed by the user → envelope. Description rules are skipped so a typed
-  // non-envelope label (e.g. "Travel" on a Chipotle row) isn't overridden by the merchant.
-  function resolveTypedCategory(category, type, userCategoryMap) {
-    const cat = String(category || "").trim();
-    const r = resolveEnvelopeAssignment({ description: "", category: cat, type, userCategoryMap });
-    return { envelopeId: r.envelopeId, category: r.envelopeId ? (r.category || cat) : cat };
-  }
-  function resolveEditEnvelopeChoice({ description, category, type, selectedEnvelopeId, envelopeTouched, userCategoryMap,
-    previousEnvelopeId, previousCategory, previousDescription, previousType } = {}) {
-    const cat = String(category || "").trim();
-    if (envelopeTouched) {
-      const id = selectedEnvelopeId || null;
-      return { envelopeId: id, category: id ? (envelopeName(id) || cat) : cat };
-    }
-    // A category the user typed decides the bucket; a label that isn't an envelope goes to review
-    // with the typed text kept, instead of snapping back to the old envelope.
-    if (previousCategory !== undefined && cat !== String(previousCategory || "").trim()) {
-      return resolveTypedCategory(cat, type, userCategoryMap);
-    }
-    // Untouched dropdown + unchanged category on a stamped row: keep its envelope (stamp once).
-    if (previousEnvelopeId) {
-      return { envelopeId: previousEnvelopeId, category: envelopeName(previousEnvelopeId) || cat };
-    }
-    // An already-unassigned row stays in review when only unrelated fields are edited.
-    if (previousEnvelopeId === null && cat === String(previousCategory || "").trim() &&
-        description === previousDescription && type === previousType) {
-      return { envelopeId: null, category: cat };
-    }
-    const assignment = resolveEnvelopeAssignment({ description, category: cat, type, userCategoryMap });
-    return { envelopeId: assignment.envelopeId, category: assignment.category || cat };
-  }
-  function alignLedgerCategories(db) {
-    let n = 0;
-    const rows = (db && db.ledger) || [];
-    for (const e of rows) {
-      const has = Object.prototype.hasOwnProperty.call(e, "envelopeId") && e.envelopeId != null && e.envelopeId !== "";
-      if (has) {
-        const name = envelopeName(e.envelopeId);
-        if (name && e.category !== name) { e.category = name; n++; }
-        continue;
-      }
-      const r = resolveEnvelopeAssignment({ description: e.description, category: e.category, type: e.type });
-      if (r.envelopeId) {
-        e.envelopeId = r.envelopeId;
-        e.category = r.category || envelopeName(r.envelopeId);
-        n++;
-      } else if (r.why === "non-spend type") {
-        e.envelopeId = null;
-        if (r.category && e.category !== r.category) { e.category = r.category; n++; }
-        else n++;
-      } else {
-        e.envelopeId = r.envelopeId == null ? null : r.envelopeId;
-        if (r.category && e.category !== r.category) { e.category = r.category; n++; }
-      }
-    }
-    return n;
-  }
-  function previewEnvelopeRemap(ledger, userCategoryMap) {
-    const rows = Array.isArray(ledger) ? ledger : [];
-    return rows.map(e => {
-      const has = Object.prototype.hasOwnProperty.call(e, "envelopeId") && e.envelopeId != null && e.envelopeId !== "";
-      if (has) {
-        return {
-          id: e.id, date: e.date, description: e.description, amount: e.amount, type: e.type,
-          fromCategory: e.category || "", toCategory: e.category || "",
-          envelopeId: e.envelopeId, action: "keep", why: "already stamped", needsReview: false
-        };
-      }
-      const r = resolveEnvelopeAssignment({ description: e.description, category: e.category, type: e.type, userCategoryMap });
-      const action = r.envelopeId ? "map" : (r.needsReview ? "review" : "skip");
-      return {
-        id: e.id, date: e.date, description: e.description, amount: e.amount, type: e.type,
-        fromCategory: e.category || "", toCategory: r.category || e.category || "",
-        envelopeId: r.envelopeId, action, why: r.why, needsReview: !!r.needsReview
-      };
-    });
-  }
-  function applyEnvelopeRemap(db, decisions) {
-    // decisions: [{ id, envelopeId, category, apply: true/false }]
-    let n = 0;
-    const byId = Object.fromEntries((decisions || []).map(d => [d.id, d]));
-    for (const e of db.ledger) {
-      const d = byId[e.id];
-      if (!d || d.apply === false) continue;
-      if (Object.prototype.hasOwnProperty.call(e, "envelopeId") && e.envelopeId != null && e.envelopeId !== "") continue;
-      e.envelopeId = d.envelopeId == null ? null : d.envelopeId;
-      if (d.category != null && d.category !== "") e.category = d.category;
-      n++;
-    }
-    return n;
-  }
-
-  // ---------- Envelope plan / funding / spent (Phase 2) ----------
-  // remaining = funded − spent, both derived. No stored balances (§3.1).
-  // Existing STS functions above are called, never edited.
-  const PAY_FREQ_DIVISOR = { Weekly: 52, Biweekly: 26, Semimonthly: 24, Monthly: 12 };
-  const RENT_EVENTS_PER_YEAR = 48; // ~4 receipts/mo × 12
-  const SPENT_TYPES = { card_purchase: 1, cash_expense: 1, recurring: 1, refund: 1 };
-  const SPENT_STATUSES = { Cleared: 1, Pending: 1 };
-
-  function payFrequencyDivisor(freq) {
-    return PAY_FREQ_DIVISOR[freq] || 26;
-  }
-  const ADOPTED_PLAN_MONTHLY = 6499.99;
-  const FULL_NET_PER_PAYCHECK = 2215.38;
-  const YEAR_WORK_HOURS = 2080;
-  const UNPAID_HOLIDAY_HOURS = 8;
-  function nthWeekday(year, month, weekday, n) {
-    const d = new Date(year, month - 1, 1);
-    const add = (weekday - d.getDay() + 7) % 7;
-    d.setDate(1 + add + (n - 1) * 7);
-    return d;
-  }
-  function lastWeekday(year, month, weekday) {
-    const d = new Date(year, month, 0);
-    const sub = (d.getDay() - weekday + 7) % 7;
-    d.setDate(d.getDate() - sub);
-    return d;
-  }
-  function observedHoliday(d) {
-    const day = d.getDay();
-    if (day === 6) return new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1);
-    if (day === 0) return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
-    return d;
-  }
-  function weekdayFederalHolidays(year) {
-    const y = year || 2026;
-    const raw = [
-      observedHoliday(new Date(y, 0, 1)),
-      nthWeekday(y, 1, 1, 3),
-      nthWeekday(y, 2, 1, 3),
-      lastWeekday(y, 5, 1),
-      observedHoliday(new Date(y, 5, 19)),
-      observedHoliday(new Date(y, 6, 4)),
-      nthWeekday(y, 9, 1, 1),
-      nthWeekday(y, 10, 1, 2),
-      observedHoliday(new Date(y, 10, 11)),
-      nthWeekday(y, 11, 4, 4),
-      observedHoliday(new Date(y, 11, 25))
-    ];
-    const seen = {};
-    const out = [];
-    for (const d of raw) {
-      if (d.getDay() === 0 || d.getDay() === 6) continue;
-      const key = toStr(d);
-      if (seen[key]) continue;
-      seen[key] = 1;
-      out.push(key);
-    }
-    return out;
-  }
-  function holidayAdjustedNetPerPaycheck(fullNet, year) {
-    const full = fullNet == null ? FULL_NET_PER_PAYCHECK : +fullNet;
-    const nHol = weekdayFederalHolidays(year).length;
-    const paidHours = YEAR_WORK_HOURS - nHol * UNPAID_HOLIDAY_HOURS;
-    return r2(full * paidHours / YEAR_WORK_HOURS);
-  }
-  function holidayAdjustedPaycheckMonthly(fullNet, year) {
-    return r2(holidayAdjustedNetPerPaycheck(fullNet, year) * 26 / 12);
-  }
-  function envelopeMonthly(id, phase, plan) {
-    const d = ENVELOPE_BY_ID[id];
-    if (!d) return 0;
-    const ph = phase === 2 ? 2 : 1;
-    if (plan && plan.phases && plan.phases[ph] && Array.isArray(plan.phases[ph].envelopes)) {
-      const row = plan.phases[ph].envelopes.find(e => e && e.id === id);
-      if (row && row.monthly != null && isFinite(+row.monthly)) return +row.monthly;
-    }
-    return ph === 2 ? d.monthly2 : d.monthly1;
-  }
-  function monthlyByIdForEvent(eventType, phase, plan) {
-    const out = {};
-    for (const e of ENVELOPE_DEFS) {
-      if (e.fundedBy !== eventType) continue;
-      out[e.id] = envelopeMonthly(e.id, phase, plan);
-    }
-    return out;
-  }
-  function envelopePlanTotal(db, phase) {
-    ensureEnvelopes(db);
-    const ph = phase === 2 ? 2 : 1;
-    let tot = 0;
-    for (const def of ENVELOPE_DEFS) tot += envelopeMonthly(def.id, ph, db.envelopePlan);
-    return r2(tot);
-  }
-  function setEnvelopeMonthly(db, id, monthly, phase) {
-    ensureEnvelopes(db);
-    const d = ENVELOPE_BY_ID[id];
-    if (!d) return { ok: false, reason: "unknown envelope" };
-    if (d.kind === "fixed") return { ok: false, reason: "fixed envelopes are not editable" };
-    const ph = phase == null ? (db.envelopePlan.phase === 2 ? 2 : 1) : (phase === 2 ? 2 : 1);
-    const amt = +monthly;
-    if (!isFinite(amt) || amt < 0) return { ok: false, reason: "monthly must be a number ≥ 0" };
-    const plan = db.envelopePlan;
-    if (!plan.phases || typeof plan.phases !== "object") plan.phases = {};
-    if (!plan.phases[ph] || typeof plan.phases[ph] !== "object") plan.phases[ph] = { envelopes: [] };
-    if (!Array.isArray(plan.phases[ph].envelopes)) plan.phases[ph].envelopes = [];
-    let row = plan.phases[ph].envelopes.find(e => e && e.id === id);
-    if (!row) { row = { id }; plan.phases[ph].envelopes.push(row); }
-    row.monthly = r2(amt);
-    return { ok: true, monthly: row.monthly, phase: ph };
-  }
-  // Integer-cents allocation (§4.1). remainder ±1¢ at a time in ascending stable-id order.
-  function allocateFundingEvent(monthlyById, divisor) {
-    const ids = Object.keys(monthlyById).sort();
-    const monthlyTotal = ids.reduce((s, id) => s + (+monthlyById[id] || 0), 0);
-    const target = Math.round(monthlyTotal * 1200 / divisor);
-    const cents = {};
-    let sum = 0;
-    for (const id of ids) {
-      const c = Math.round((+monthlyById[id] || 0) * 1200 / divisor);
-      cents[id] = c;
-      sum += c;
-    }
-    let rem = target - sum;
-    const dir = rem > 0 ? 1 : -1;
-    rem = Math.abs(rem);
-    let i = 0;
-    while (rem > 0 && ids.length) {
-      cents[ids[i % ids.length]] += dir;
-      rem--;
-      i++;
-    }
-    const amounts = {};
-    for (const id of ids) amounts[id] = cents[id] / 100;
-    return { cents, amounts, totalCents: target, total: target / 100 };
-  }
-
-  function ensureEnvelopes(db) {
-    if (!db.envelopePlan || typeof db.envelopePlan !== "object") {
-      db.envelopePlan = {
-        version: 1,
-        phase: 1,
-        envelopeEpoch: null,
-        phaseActivatedAt: {},
-        fundingEvents: [],
-        userCategoryMap: {}
-      };
-    }
-    const p = db.envelopePlan;
-    if (p.phase !== 1 && p.phase !== 2) p.phase = 1;
-    if (!p.phaseActivatedAt || typeof p.phaseActivatedAt !== "object") p.phaseActivatedAt = {};
-    if (!Array.isArray(p.fundingEvents)) p.fundingEvents = [];
-    if (p.envelopeEpoch === undefined) p.envelopeEpoch = null;
-    if (!p.userCategoryMap || typeof p.userCategoryMap !== "object" || Array.isArray(p.userCategoryMap)) p.userCategoryMap = {};
-    return db;
-  }
-
-  function setEnvelopePhase(db, phase, asOfD) {
-    ensureEnvelopes(db);
-    const ph = phase === 2 ? 2 : 1;
-    const p = db.envelopePlan;
-    if (p.phase !== ph) {
-      p.phase = ph;
-      if (!p.phaseActivatedAt[ph]) p.phaseActivatedAt[ph] = asOfD;
-    }
-    return p;
-  }
-
-  // cycleEnd is effectiveNextPayday; walk the payday pair only to recover cycleStart.
-  function envelopeCycleBounds(db, asOfD) {
-    const cycleEnd = effectiveNextPayday(db, asOfD);
-    const s = db.settings;
-    let last = s.lastPayday, next = s.nextPayday, guard = 0;
-    const anchorDay = toDate(s.nextPayday).getDate();
-    while (next !== cycleEnd && guard++ < 1000) {
-      const nn = s.payFrequency === "Semimonthly"
-        ? addMonthsAnchored(last, 1)
-        : nextOccurrence(next, s.payFrequency, anchorDay);
-      last = next; next = nn;
-    }
-    return { cycleStart: last, cycleEnd };
-  }
-
-  function newEnvelopeEventId() {
-    try {
-      if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
-    } catch (e) { /* ignore */ }
-    let s = "", i = 0;
-    for (; i < 36; i++) {
-      if (i === 8 || i === 13 || i === 18 || i === 23) s += "-";
-      else if (i === 14) s += "4";
-      else if (i === 19) s += "89ab"[Math.random() * 4 | 0];
-      else s += "0123456789abcdef"[Math.random() * 16 | 0];
-    }
-    return s;
-  }
-  function fundingEventId(ev, index) {
-    if (ev && ev.id) return String(ev.id);
-    const src = !ev || ev.sourceId == null || ev.sourceId === "" ? (ev && ev.date) : String(ev.sourceId);
-    return String((ev && ev.eventType) || "") + ":" + src + ":" + (index == null ? 0 : index);
-  }
-  function findFundingEventById(plan, id) {
-    const events = (plan && plan.fundingEvents) || [];
-    for (let i = 0; i < events.length; i++) {
-      if (fundingEventId(events[i], i) === id) return events[i];
-    }
-    return null;
-  }
-  function findReversalFor(plan, originalId) {
-    return ((plan && plan.fundingEvents) || []).find(e => e.eventType === "reversal" && e.reverses === originalId) || null;
-  }
-
-  function fundingEventKey(eventType, sourceId, date) {
-    const src = sourceId == null || sourceId === "" ? date : String(sourceId);
-    return eventType + ":" + src;
-  }
-  function findFundingEvent(plan, eventType, sourceId, date) {
-    const key = fundingEventKey(eventType, sourceId, date);
-    return (plan.fundingEvents || []).find(e => fundingEventKey(e.eventType, e.sourceId, e.date) === key) || null;
-  }
-
-  function recordFundingEvent(db, { eventType, date, sourceId, createdBy, createdAt } = {}) {
-    ensureEnvelopes(db);
-    const plan = db.envelopePlan;
-    if (eventType !== "paycheck" && eventType !== "rent") {
-      return { ok: false, reason: "unsupported event" };
-    }
-    if (!date) return { ok: false, reason: "date required" };
-    const existing = findFundingEvent(plan, eventType, sourceId, date);
-    if (existing) return { ok: false, alreadyFunded: true, reason: "already funded", event: existing };
-    const phase = plan.phase === 2 ? 2 : 1;
-    const divisor = eventType === "rent" ? RENT_EVENTS_PER_YEAR : payFrequencyDivisor(db.settings.payFrequency);
-    const alloc = allocateFundingEvent(monthlyByIdForEvent(eventType, phase, plan), divisor);
-    if (!plan.envelopeEpoch) plan.envelopeEpoch = date;
-    if (!plan.phaseActivatedAt[phase]) plan.phaseActivatedAt[phase] = date;
-    const event = {
-      id: newEnvelopeEventId(),
-      eventType, date, phase,
-      sourceId: sourceId == null || sourceId === "" ? null : sourceId,
-      amounts: alloc.amounts,
-      createdAt: createdAt || (date + "T12:00:00"),
-      createdBy: createdBy || ""
-    };
-    plan.fundingEvents.push(event);
-    return { ok: true, alreadyFunded: false, event, total: alloc.total };
-  }
-
-  function recordReallocate(db, { from, to, amount, date, sourceId, createdBy, createdAt } = {}) {
-    ensureEnvelopes(db);
-    const plan = db.envelopePlan;
-    if (!from || !to || from === to) return { ok: false, reason: "from/to required" };
-    if (envelopeKind(from) === "fixed" || envelopeKind(to) === "fixed") {
-      return { ok: false, reason: "fixed envelopes are not funded" };
-    }
-    const amt = r2(Math.abs(+amount || 0));
-    if (!amt) return { ok: false, reason: "amount required" };
-    if (!date) return { ok: false, reason: "date required" };
-    const sid = sourceId == null || sourceId === "" ? newEnvelopeEventId() : String(sourceId);
-    const existing = findFundingEvent(plan, "reallocate", sid, date);
-    if (existing) return { ok: false, alreadyFunded: true, reason: "already recorded", event: existing };
-    if (!plan.envelopeEpoch) plan.envelopeEpoch = date;
-    const event = {
-      id: newEnvelopeEventId(),
-      eventType: "reallocate", date, phase: plan.phase === 2 ? 2 : 1,
-      sourceId: sid, from, to, amount: amt,
-      amounts: { [from]: -amt, [to]: amt },
-      createdAt: createdAt || (date + "T12:00:00"),
-      createdBy: createdBy || ""
-    };
-    plan.fundingEvents.push(event);
-    return { ok: true, event };
-  }
-
-  function recordReversal(db, { reverses, sourceId, createdBy, createdAt } = {}) {
-    ensureEnvelopes(db);
-    const plan = db.envelopePlan;
-    if (!reverses) return { ok: false, reason: "reverses required" };
-    const original = findFundingEventById(plan, reverses);
-    if (!original) return { ok: false, reason: "event not found" };
-    if (original.eventType === "reversal") return { ok: false, reason: "cannot reverse a reversal" };
-    const already = findReversalFor(plan, reverses);
-    if (already) return { ok: false, alreadyFunded: true, reason: "already voided", event: already };
-    const amounts = {};
-    const src = original.amounts || {};
-    for (const id of Object.keys(src)) amounts[id] = r2(-(+src[id] || 0));
-    const when = original.date;
-    if (!when) return { ok: false, reason: "date required" };
-    const sid = sourceId == null || sourceId === "" ? newEnvelopeEventId() : String(sourceId);
-    const dup = findFundingEvent(plan, "reversal", sid, when);
-    if (dup) return { ok: false, alreadyFunded: true, reason: "already recorded", event: dup };
-    const event = {
-      id: newEnvelopeEventId(),
-      eventType: "reversal", date: when, phase: plan.phase === 2 ? 2 : 1,
-      reverses, sourceId: sid, amounts,
-      createdAt: createdAt || new Date().toISOString(),
-      createdBy: createdBy || ""
-    };
-    plan.fundingEvents.push(event);
-    return { ok: true, event };
-  }
-
-  function envelopeRowCountsAsSpend(row, opts) {
-    const envelopeEpoch = opts.envelopeEpoch;
-    const cycleStart = opts.cycleStart;
-    const cycleEnd = opts.cycleEnd;
-    const asOfD = opts.asOfD;
-    const cycleOnly = opts.cycleOnly !== false;
-    if (!envelopeEpoch) return false;
-    if (!row) return false;
-    if (!SPENT_TYPES[row.type]) return false;
-    if (!SPENT_STATUSES[row.status]) return false;
-    if (row.date < envelopeEpoch) return false;
-    if (cycleOnly && !(cycleStart <= row.date && row.date < cycleEnd)) return false;
-    if (row.type === "recurring" && row.date > asOfD && row.status === "Pending") return false;
-    return true;
-  }
-
-  function envelopeFundedCents(db, id) {
-    ensureEnvelopes(db);
-    if (envelopeKind(id) === "fixed") return 0;
-    const epoch = db.envelopePlan.envelopeEpoch;
-    if (!epoch) return 0;
-    let c = 0;
-    for (const ev of db.envelopePlan.fundingEvents) {
-      if (ev.date < epoch) continue;
-      const a = ev.amounts && ev.amounts[id];
-      if (a) c += Math.round(a * 100);
-    }
-    return c;
-  }
-  function envelopeSpentCents(db, id, cycleOnly) {
-    ensureEnvelopes(db);
-    if (envelopeKind(id) === "fixed") return 0;
-    const epoch = db.envelopePlan.envelopeEpoch;
-    if (!epoch) return 0;
-    const asOfD = asOf(db);
-    const cycle = envelopeCycleBounds(db, asOfD);
-    const opts = { envelopeEpoch: epoch, cycleStart: cycle.cycleStart, cycleEnd: cycle.cycleEnd, asOfD, cycleOnly: !!cycleOnly };
-    let c = 0;
-    for (const row of db.ledger) {
-      if (row.envelopeId !== id) continue;
-      if (!envelopeRowCountsAsSpend(row, opts)) continue;
-      c += -Math.round((+row.amount || 0) * 100);
-    }
-    return c;
-  }
-  const envelopeFunded = (db, id) => r2(envelopeFundedCents(db, id) / 100);
-  const envelopeSpent = (db, id, cycleOnly) => r2(envelopeSpentCents(db, id, cycleOnly) / 100);
-  // Lifetime spent (since epoch) so remaining rolls across cycles (§6). Spent (cycle) is display-only.
-  const envelopeRemaining = (db, id) => r2((envelopeFundedCents(db, id) - envelopeSpentCents(db, id, false)) / 100);
-
-  function envelopeReviewQueue(db) {
-    ensureEnvelopes(db);
-    const epoch = db.envelopePlan.envelopeEpoch;
-    const asOfD = asOf(db);
-    const cycle = envelopeCycleBounds(db, asOfD);
-    const opts = { envelopeEpoch: epoch, cycleStart: cycle.cycleStart, cycleEnd: cycle.cycleEnd, asOfD, cycleOnly: true };
-    let count = 0, totalCents = 0;
-    if (!epoch) return { count: 0, total: 0 };
-    for (const row of db.ledger) {
-      if (row.envelopeId != null && row.envelopeId !== "") continue;
-      if (!envelopeRowCountsAsSpend(row, opts)) continue;
-      count++;
-      totalCents += -Math.round((+row.amount || 0) * 100);
-    }
-    return { count, total: r2(totalCents / 100) };
-  }
-
-  function fixedEnvelopeDerived(db, id, asOfD) {
-    const cycle = envelopeCycleBounds(db, asOfD);
-    const templates = (db.recurring || []).filter(t => {
-      const r = resolveEnvelopeAssignment({ description: t.name, category: t.category, type: "recurring" });
-      return r.envelopeId === id;
-    });
-    const nextDue = templates.map(t => t.nextDate).filter(Boolean).sort()[0] || "";
-    const ids = {};
-    templates.forEach(t => { ids[t.id] = 1; });
-    const paid = (db.ledger || []).some(e =>
-      e.status === "Cleared" &&
-      e.date >= cycle.cycleStart && e.date < cycle.cycleEnd &&
-      (e.envelopeId === id || (e.recurringId && ids[e.recurringId]))
-    );
-    return { nextDue, paid, templates };
-  }
-
-  function envelopeView(db) {
-    ensureEnvelopes(db);
-    const asOfD = asOf(db);
-    const plan = db.envelopePlan;
-    const phase = plan.phase === 2 ? 2 : 1;
-    const cycle = envelopeCycleBounds(db, asOfD);
-    const divisor = payFrequencyDivisor(db.settings.payFrequency);
-    const paycheckAlloc = allocateFundingEvent(monthlyByIdForEvent("paycheck", phase, plan), divisor);
-    const rentAlloc = allocateFundingEvent(monthlyByIdForEvent("rent", phase, plan), RENT_EVENTS_PER_YEAR);
-    const funded = [];
-    const fixed = [];
-    const paused = [];
-    for (const def of ENVELOPE_DEFS) {
-      if (def.kind === "fixed") {
-        fixed.push({
-          id: def.id, name: def.name, kind: def.kind,
-          monthly: envelopeMonthly(def.id, phase, plan),
-          derived: fixedEnvelopeDerived(db, def.id, asOfD)
-        });
-        continue;
-      }
-      if (def.kind === "paused") {
-        paused.push({ id: def.id, name: def.name, kind: def.kind, monthly: envelopeMonthly(def.id, phase, plan) });
-        continue;
-      }
-      const perEvent = def.fundedBy === "rent" ? (rentAlloc.amounts[def.id] || 0)
-        : def.fundedBy === "paycheck" ? (paycheckAlloc.amounts[def.id] || 0)
-        : 0;
-      const fundedAmt = envelopeFunded(db, def.id);
-      const spentCycle = envelopeSpent(db, def.id, true);
-      const remaining = envelopeRemaining(db, def.id);
-      funded.push({
-        id: def.id, name: def.name, kind: def.kind, fundedBy: def.fundedBy,
-        monthly: envelopeMonthly(def.id, phase, plan),
-        perEvent, funded: fundedAmt, spentCycle, remaining,
-        over: remaining < 0
-      });
-    }
-    const events = plan.fundingEvents || [];
-    const log = events.map((e, i) => {
-      const id = fundingEventId(e, i);
-      const voided = !!findReversalFor(plan, id);
-      return { ...e, id, voided };
-    }).sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
-    const lastFund = log[0];
-    return {
-      phase, asOfD, cycle, divisor,
-      paycheckTotal: paycheckAlloc.total,
-      rentTotal: rentAlloc.total,
-      fundedThrough: lastFund ? lastFund.date : null,
-      funded, fixed, paused,
-      planTotal: envelopePlanTotal(db, phase),
-      adoptedMonthly: ADOPTED_PLAN_MONTHLY,
-      review: envelopeReviewQueue(db),
-      log
-    };
-  }
-
   return {
     r2, todayStr, toDate, toStr, addDays, daysBetween, addMonthsAnchored,
     asOf, effectiveNextPayday, spendableChecking, savingsBackup,
@@ -2025,19 +1208,7 @@ const STS = (() => {
     windowFlows, safeToSpend, projection,
     missingRecurring, instanceEvent, debtPaydownEvent, instanceEvents, occurrences,
     parseCSV, parseDateLoose, parseAmountLoose, normalizeCsv, classifyImport,
-    overduePendingOut, stalePending, computeAll,
-    ENVELOPE_DEFS, ENVELOPE_BY_ID, ENVELOPE_NAME_BY_ID, LEGACY_CATEGORY_MAP,
-    resolveEnvelopeAssignment, resolveEditEnvelopeChoice, resolveTypedCategory, previewEnvelopeRemap, applyEnvelopeRemap, alignLedgerCategories,
-    setUserCategoryMapping, deleteUserCategoryMapping, userCategoryMappings,
-    envelopeName, envelopeKind, isManualReviewMerchant, isCanonicalCategory,
-    FULL_NET_PER_PAYCHECK, weekdayFederalHolidays, holidayAdjustedNetPerPaycheck, holidayAdjustedPaycheckMonthly,
-    payFrequencyDivisor, monthlyByIdForEvent, allocateFundingEvent,
-    ensureEnvelopes, setEnvelopePhase, envelopeCycleBounds,
-    fundingEventKey, findFundingEvent, recordFundingEvent, recordReallocate,
-    envelopeRowCountsAsSpend, envelopeFunded, envelopeSpent, envelopeRemaining,
-    envelopeReviewQueue, fixedEnvelopeDerived, envelopeView, envelopeMonthly,
-    ADOPTED_PLAN_MONTHLY, envelopePlanTotal, setEnvelopeMonthly,
-    newEnvelopeEventId, fundingEventId, findFundingEventById, findReversalFor, recordReversal
+    overduePendingOut, stalePending, computeAll
   };
 })();
 /*ENGINE-END*/
@@ -2052,7 +1223,6 @@ const GOOGLE_CLIENT_ID = "635273781660-rvgdcq7i5jn23b9fc4b69llgi1ije4b1.apps.goo
 const KEY = "safeToSpend.v1";
 const VERSION_KEY = "safeToSpend.v1.version";
 const DIRTY_KEY = "safeToSpend.v1.dirty";
-function readyDb(d) { return STS.ensureEnvelopes(STS.ensureAccountAnchors(d)); }
 let DB = null;
 let currentVersion = 0;
 let currentEmail = "";
@@ -2064,7 +1234,7 @@ function loadLocalCache() {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const d = JSON.parse(raw);
-      if (d && d.settings && Array.isArray(d.ledger)) return readyDb(d);
+      if (d && d.settings && Array.isArray(d.ledger)) return STS.ensureAccountAnchors(d);
     }
   } catch (e) { /* corrupted storage: fall through to seed */ }
   return null;
@@ -2178,7 +1348,7 @@ async function boot() {
 
     if (body.data === null) {
       // First run for this household: seed the server from local cache (or the demo seed).
-      DB = localCache || readyDb(buildSeed());
+      DB = localCache || STS.ensureAccountAnchors(buildSeed());
       currentVersion = body.version;
       await syncToServer();
     } else if (isDirty && localCache) {
@@ -2190,7 +1360,7 @@ async function boot() {
       showSyncBanner("Finishing a save from last time…");
       scheduleSync();
     } else {
-      DB = readyDb(body.data);
+      DB = STS.ensureAccountAnchors(body.data);
       currentVersion = body.version;
     }
     saveLocalCache();
@@ -2199,7 +1369,7 @@ async function boot() {
   } catch (e) {
     // Offline or server unreachable: fall back to the local cache so the app
     // still opens, rather than hard-blocking on the login gate.
-    DB = localCache || readyDb(buildSeed());
+    DB = localCache || STS.ensureAccountAnchors(buildSeed());
     showSyncBanner("Couldn't reach the server — showing your last synced copy. Changes will sync once you're back online.");
     hideLoginGate();
     afterAuthed();
@@ -2226,7 +1396,6 @@ const useId = () => { const id = DB.nextId || 1; DB.nextId = id + 1; return id; 
 const sortState = {
   ledger: { key: "date", dir: 1 },
   cards: { key: null, dir: 1 },
-  envelopes: { key: "name", dir: 1 },
   accounts: { key: null, dir: 1 },
   recurring: { key: null, dir: 1 }
 };
@@ -2340,7 +1509,6 @@ function render() {
   renderCards();
   renderAccounts();
   renderRecurring();
-  renderEnvelopes();
   renderSettings();
   renderQuickAddOptions();
   renderImportTargets();
@@ -2372,11 +1540,7 @@ function renderQuickAddOptions() {
     + spendableAccounts().map(a => `<option value="acct:${esc(a.name)}">🏦 ${esc(a.name)}</option>`).join("");
   if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
   if (!$("qaDate").value) $("qaDate").value = STS.asOf(DB);
-  const cats = [...new Set([
-    ...STS.ENVELOPE_DEFS.map(e => e.name),
-    ...STS.userCategoryMappings(DB).map(m => m.label)
-  ])].sort((a, b) => a.localeCompare(b));
-  $("catList").innerHTML = cats.map(c => `<option value="${esc(c)}">`).join("");
+  $("catList").innerHTML = [...new Set(DB.ledger.map(e => e.category).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join("");
 }
 function quickAdd() {
   const desc = $("qaDesc").value.trim();
@@ -2402,12 +1566,8 @@ function quickAdd() {
       ? { type: "card_purchase", amount: -Math.abs(amt), dest: wName, cardName: wName, payMethod: "Card", cashImpact: false }
       : { type: "cash_expense", amount: -Math.abs(amt), source: wName, payMethod: "Debit", cashImpact: true };
   }
-  const catIn = $("qaCat").value.trim() || "";
-  const assign = STS.resolveEnvelopeAssignment({ description: desc, category: catIn, type: e.type,
-    userCategoryMap: DB.envelopePlan.userCategoryMap });
   DB.ledger.push({
-    id: useId(), date, description: desc, category: assign.category || catIn,
-    envelopeId: assign.envelopeId,
+    id: useId(), date, description: desc, category: $("qaCat").value.trim() || "",
     source: "", dest: "", cardName: "", mandatory: false, status: "Pending", inSTS: true, recurringId: "", notes: "",
     ...e
   });
@@ -2508,48 +1668,20 @@ function openEditEvent(id) {
       <div class="f"><span>Status</span><select id="evStatus"><option ${e.status === "Pending" ? "selected" : ""}>Pending</option><option ${e.status === "Cleared" ? "selected" : ""}>Cleared</option></select></div>
     </div>
     <div class="frow">
-      <div class="f"><span>Category (envelope)</span><input id="evCat" list="catList" value="${esc(e.category)}" size="18"></div>
-      <div class="f"><span>Envelope id</span>
-        <select id="evEnv"><option value="">— unassigned / review —</option>${STS.ENVELOPE_DEFS.map(x => `<option value="${esc(x.id)}" ${e.envelopeId === x.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>
-      </div>
-      <div class="f"><span>Notes</span><input id="evNotes" value="${esc(e.notes || "")}" size="26"></div>
+      <div class="f"><span>Category</span><input id="evCat" value="${esc(e.category)}" size="14"></div>
+      <div class="f"><span>Notes</span><input id="evNotes" value="${esc(e.notes)}" size="26"></div>
     </div>
-    <p class="hint" style="margin-top:6px">Category is the envelope bucket. Picking either field keeps the other in sync. Explicit edits are for review-queue rows.</p>
     <div class="dlg-actions"><button class="ghost" onclick="closeDlg()">Cancel</button><button class="primary" id="evSave">Save</button></div>
   `);
-  const evCat = $("evCat"), evEnv = $("evEnv");
-  let envelopeTouched = false;
-  evCat.addEventListener("change", () => {
-    // Mirror what Save will do: a non-envelope label clears the dropdown (row goes to review).
-    const assign = STS.resolveTypedCategory(evCat.value, e.type, DB.envelopePlan.userCategoryMap);
-    evEnv.value = assign.envelopeId || "";
-    if (assign.envelopeId) evCat.value = assign.category;
-    envelopeTouched = false;
-  });
-  evEnv.addEventListener("change", () => {
-    envelopeTouched = true;
-    if (evEnv.value) evCat.value = STS.envelopeName(evEnv.value) || evCat.value;
-  });
   $("evSave").onclick = () => {
     const amt = parseFloat($("evAmt").value);
     const date = $("evDate").value;
     if (isNaN(amt)) { alert("Amount must be a number."); return; }
     if (!date) { alert("Pick a date."); return; }
-    const previousEnvelopeId = e.envelopeId;
-    const previousCategory = e.category;
-    const previousDescription = e.description;
-    const previousType = e.type;
     e.date = date; e.description = $("evDesc").value.trim() || e.description;
     e.amount = STS.r2(amt); e.type = $("evType").value;
     e.source = $("evSrc").value; e.cardName = $("evCard").value;
-    e.status = $("evStatus").value; e.notes = $("evNotes").value.trim();
-    const envelopeChoice = STS.resolveEditEnvelopeChoice({
-      description: e.description, category: $("evCat").value, type: e.type,
-      selectedEnvelopeId: evEnv.value, envelopeTouched, userCategoryMap: DB.envelopePlan.userCategoryMap,
-      previousEnvelopeId, previousCategory, previousDescription, previousType
-    });
-    e.envelopeId = envelopeChoice.envelopeId;
-    e.category = envelopeChoice.category;
+    e.status = $("evStatus").value; e.category = $("evCat").value.trim(); e.notes = $("evNotes").value.trim();
     // cash impact follows where the money moves: anything on a card except its statement payment stays on
     // the card. A card_payment with no source account isn't a cash transfer at all -- it's a debt paid down
     // by charging another card (see Recurring's "Pays down debt"), so it stays off the checking projection too.
@@ -2941,76 +2073,13 @@ function openGenerate() {
     document.querySelectorAll("[data-gen]").forEach(cb => {
       if (cb.checked) {
         const m = missing[+cb.dataset.gen];
-        STS.instanceEvents(DB, m.template, m.date).forEach(ev => {
-          const assign = STS.resolveEnvelopeAssignment({
-            description: ev.description, category: ev.category, type: ev.type,
-            userCategoryMap: DB.envelopePlan.userCategoryMap
-          });
-          DB.ledger.push({
-            id: useId(), ...ev,
-            envelopeId: assign.envelopeId,
-            category: assign.category || ev.category || ""
-          });
-        });
+        STS.instanceEvents(DB, m.template, m.date).forEach(ev => DB.ledger.push({ id: useId(), ...ev }));
         n++;
       }
     });
     closeDlg();
     if (n) save();
   };
-}
-
-// ---------------- envelope remap (Phase 1) ----------------
-let envRemapRows = null;
-function previewEnvelopeRemapUi() {
-  const sugg = STS.previewEnvelopeRemap(DB.ledger, DB.envelopePlan.userCategoryMap);
-  envRemapRows = sugg;
-  const counts = { keep: 0, map: 0, review: 0, skip: 0 };
-  sugg.forEach(s => { counts[s.action] = (counts[s.action] || 0) + 1; });
-  const envOpts = s => {
-    const cur = s.envelopeId || "";
-    return `<option value="">— review / none —</option>` + STS.ENVELOPE_DEFS.map(x =>
-      `<option value="${esc(x.id)}" ${x.id === cur ? "selected" : ""}>${esc(x.name)}</option>`).join("");
-  };
-  $("envRemapPreview").innerHTML = `
-    <p class="hint">Preview: ${counts.map || 0} to align, ${counts.review || 0} need review, ${counts.keep || 0} already stamped, ${counts.skip || 0} non-spend.
-    Uncheck a row to leave it untouched. Apply sets the category to the envelope name and stamps <code>envelopeId</code> once.</p>
-    <div class="scroll-x"><table>
-      <thead><tr><th></th><th>Date</th><th>Description</th><th class="num">Amount</th><th>From</th><th>Envelope</th><th>Note</th></tr></thead>
-      <tbody>${sugg.map((s, i) => `<tr class="${s.action === "keep" ? "quiet" : ""}">
-        <td><input type="checkbox" data-envremap="${i}" ${s.action === "keep" || s.action === "skip" ? "" : "checked"} ${s.action === "keep" ? "disabled" : ""}></td>
-        <td>${fmtDate(s.date)}</td><td>${esc(s.description || "")}</td>
-        <td class="num">${fmt$(s.amount)}</td>
-        <td style="font-size:12px;color:var(--muted)">${esc(s.fromCategory || "—")}</td>
-        <td>${s.action === "keep" ? `<span class="chip dim">${esc(STS.envelopeName(s.envelopeId) || s.envelopeId || "—")}</span>`
-          : s.action === "skip" ? `<span class="chip dim">n/a</span>`
-          : `<select data-envremap-env="${i}">${envOpts(s)}</select>`}</td>
-        <td style="color:var(--muted);font-size:12px">${esc(s.why)}${s.needsReview ? " ⚠" : ""}</td>
-      </tr>`).join("")}</tbody>
-    </table></div>
-    <div class="frow" style="margin-top:10px">
-      <button class="primary" type="button" id="envRemapApplyBtn">Apply selected alignment</button>
-    </div>`;
-  $("envRemapApplyBtn").onclick = applyEnvelopeRemapUi;
-}
-function applyEnvelopeRemapUi() {
-  if (!envRemapRows) { alert("Preview the remap first."); return; }
-  const decisions = [];
-  document.querySelectorAll("[data-envremap]").forEach(cb => {
-    const i = +cb.dataset.envremap;
-    const s = envRemapRows[i];
-    if (!cb.checked || cb.disabled) return;
-    const sel = document.querySelector(`[data-envremap-env="${i}"]`);
-    const envelopeId = sel ? (sel.value || null) : s.envelopeId;
-    const category = envelopeId ? (STS.envelopeName(envelopeId) || s.toCategory || s.fromCategory) : (s.toCategory || s.fromCategory || "");
-    decisions.push({ id: s.id, envelopeId, category, apply: true });
-  });
-  if (!decisions.length) { alert("Nothing selected to apply."); return; }
-  if (!confirm(`Align category to envelope on ${decisions.length} ledger row(s)? This does not change safe-to-spend.`)) return;
-  const n = STS.applyEnvelopeRemap(DB, decisions);
-  $("envRemapPreview").innerHTML = `<p class="hint">Applied: ${n} row(s) aligned. Re-run preview anytime for remaining review items.</p>`;
-  envRemapRows = null;
-  save();
 }
 
 // ---------------- import tab ----------------
@@ -3077,7 +2146,7 @@ function doImport() {
       }
       return;
     }
-    const base = { id: useId(), date: s.date, description: s.desc, category: "", envelopeId: null, source: "", dest: "", payMethod: "", cardName: "", mandatory: false, status: "Cleared", inSTS: true, recurringId: "", notes: "imported" };
+    const base = { id: useId(), date: s.date, description: s.desc, category: "", source: "", dest: "", payMethod: "", cardName: "", mandatory: false, status: "Cleared", inSTS: true, recurringId: "", notes: "imported" };
     if (impTarget.kind === "card") {
       const card = impTarget.name;
       if (type === "card_payment") {
@@ -3097,11 +2166,6 @@ function doImport() {
         Object.assign(base, { type, amount: STS.r2(s.amount), source: acct, payMethod: "Debit", cashImpact: true });
       }
     }
-    // Stamp envelopeId once at creation (design §3.3 / §8). Transfers stay null.
-    const assign = STS.resolveEnvelopeAssignment({ description: base.description, category: base.category, type: base.type,
-      userCategoryMap: DB.envelopePlan.userCategoryMap });
-    base.envelopeId = assign.envelopeId;
-    if (assign.category) base.category = assign.category;
     DB.ledger.push(base); added++;
   });
   $("impPreview").innerHTML = `<p class="hint">Done: ${added} added, ${cleared} reconciled against pending items, ${skipped} skipped.</p>`;
@@ -3126,288 +2190,15 @@ async function importJson(file) {
     }
     if (!confirm("Replace everything currently in the app with this backup?")) return;
     d.nextId = d.nextId || Math.max(0, ...d.ledger.map(e => +e.id || 0)) + 1;
-    DB = readyDb(d); save();
+    DB = STS.ensureAccountAnchors(d); save();
     alert("Backup loaded.");
   } catch (e) { alert("Couldn't read that file as JSON: " + e.message); }
 }
 function resetSeed() {
-  if (confirm("Throw away everything here and reload the sample seed data?")) { DB = readyDb(buildSeed()); save(); }
-}
-
-// ---------------- envelopes tab ----------------
-const ENV_SORT_KEYS = {
-  name: r => r.name.toLowerCase(), monthly: r => r.monthly, perEvent: r => r.perEvent,
-  funded: r => r.funded, spent: r => r.spentCycle, remaining: r => r.remaining,
-  bar: r => r.monthly ? r.spentCycle / r.monthly : 0
-};
-function renderEnvelopes() {
-  if (!$("panel-envelopes") || !DB) return;
-  const V = STS.envelopeView(DB);
-  document.querySelectorAll("#envPhaseRow button").forEach(b => b.classList.toggle("on", +b.dataset.envphase === V.phase));
-  $("envFundedThrough").textContent = V.fundedThrough ? fmtDateLong(V.fundedThrough) : "not yet funded";
-  $("envCycleLine").textContent = "This cycle " + fmtDate(V.cycle.cycleStart) + " → " + fmtDate(V.cycle.cycleEnd) +
-    " (payday window). Paycheck event " + fmt$(V.paycheckTotal) + " · rent event " + fmt$(V.rentTotal) + ".";
-  if ($("envPlanTotalLine")) {
-    const drift = STS.r2(V.planTotal - V.adoptedMonthly);
-    const year = (STS.toDate(V.asOfD) || new Date()).getFullYear();
-    const holMo = STS.holidayAdjustedPaycheckMonthly(STS.FULL_NET_PER_PAYCHECK, year);
-    const fullMo = STS.r2(STS.FULL_NET_PER_PAYCHECK * 26 / 12);
-    $("envPlanTotalLine").textContent = "Plan total " + fmt$(V.planTotal) + " / adopted " + fmt$(V.adoptedMonthly) + "/mo" +
-      (drift ? " · drift " + fmt$(drift) : "") +
-      ". Holiday-adjusted paycheck ~" + fmt$(holMo) + "/mo (full 26 checks would be " + fmt$(fullMo) + "; unpaid federal holidays).";
-  }
-  const rv = V.review;
-  if (rv.count > 0) {
-    $("envReviewBanner").innerHTML = `<div class="banner warn"><span>⚠ ${rv.count} transaction${rv.count === 1 ? "" : "s"} need review (${fmt$(rv.total)}) — remaining is not final while these are unassigned.</span>
-      <button class="primary" type="button" onclick="switchTab('settings')">Review in Settings</button></div>`;
-  } else {
-    $("envReviewBanner").innerHTML = "";
-  }
-  let rows = V.funded.slice();
-  rows = applySort(rows, sortState.envelopes, ENV_SORT_KEYS);
-  renderSortArrows($("envHead"), sortState.envelopes);
-  $("envBody").innerHTML = rows.map(r => {
-    const pct = r.monthly > 0 ? Math.min(100, Math.round(r.spentCycle / r.monthly * 100)) : 0;
-    const overBar = r.spentCycle > r.monthly && r.monthly > 0;
-    const remainingCell = r.over
-      ? `<span class="pill bad">${fmt$(r.remaining)}</span>`
-      : fmt$(r.remaining);
-    return `<tr>
-      <td>${esc(r.name)}${r.kind === "sinking" || r.kind === "goal" || r.kind === "buffer" ? ` <span class="chip dim">${esc(r.kind)}</span>` : ""}</td>
-      <td class="num">${fmt$(r.monthly)}</td>
-      <td class="num">${r.perEvent ? fmt$(r.perEvent) : "—"}</td>
-      <td class="num">${fmt$(r.funded)}</td>
-      <td class="num">${fmt$(r.spentCycle)}</td>
-      <td class="num">${remainingCell}</td>
-      <td><div class="env-bar${overBar ? " over" : ""}" title="${pct}% of monthly"><i style="width:${overBar ? 100 : pct}%"></i></div></td>
-    </tr>`;
-  }).join("") || '<tr><td colspan="7" style="color:var(--muted)">No funded envelopes.</td></tr>';
-  $("envFixedBody").innerHTML = V.fixed.map(r => {
-    const st = r.derived.paid
-      ? '<span class="chip good">paid</span>'
-      : (r.derived.nextDue ? `<span class="chip warn">due ${esc(fmtDate(r.derived.nextDue))}</span>` : '<span class="chip dim">no recurring match</span>');
-    return `<tr>
-      <td>${esc(r.name)}</td>
-      <td class="num">${fmt$(r.monthly)}</td>
-      <td>${r.derived.nextDue ? fmtDate(r.derived.nextDue) : "—"}</td>
-      <td>${st}</td>
-    </tr>`;
-  }).join("");
-  $("envLogBody").innerHTML = V.log.map(e => {
-    const total = e.amounts ? Object.keys(e.amounts).reduce((s, id) => s + (+e.amounts[id] || 0), 0) : (e.amount || 0);
-    const src = e.eventType === "reallocate"
-      ? (STS.envelopeName(e.from) + " → " + STS.envelopeName(e.to))
-      : e.eventType === "reversal"
-        ? ("voids " + String(e.reverses || "").slice(0, 8))
-        : (e.sourceId != null ? "#" + e.sourceId : "manual");
-    const voidCell = e.eventType === "reversal"
-      ? ""
-      : (e.voided
-        ? '<span class="chip dim">voided</span>'
-        : `<button class="mini danger" type="button" onclick="voidFundingEvent('${esc(e.id)}')">Void</button>`);
-    return `<tr>
-      <td>${fmtDate(e.date)}</td>
-      <td>${esc(e.eventType)}</td>
-      <td>${e.phase || ""}</td>
-      <td class="num">${fmt$(STS.r2(total))}</td>
-      <td style="color:var(--muted);font-size:12px">${esc(src)}</td>
-      <td>${voidCell}</td>
-    </tr>`;
-  }).join("") || '<tr><td colspan="6" style="color:var(--muted)">No funding events yet.</td></tr>';
-}
-function fundCandidates(eventType) {
-  const plan = DB.envelopePlan;
-  const rows = DB.ledger.filter(e => e.status !== "Void" && e.type === "income" && e.amount > 0);
-  const rentish = e => /rent|tenant/i.test((e.description || "") + " " + (e.category || ""));
-  const list = eventType === "rent" ? rows.filter(rentish) : rows;
-  return list.slice().sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0).map(e => ({
-    id: e.id, date: e.date, description: e.description, amount: e.amount,
-    funded: !!STS.findFundingEvent(plan, eventType, e.id, e.date)
-  }));
-}
-function openFundDialog(eventType) {
-  const label = eventType === "rent" ? "rent receipt" : "paycheck";
-  const cands = fundCandidates(eventType);
-  const asOfD = STS.asOf(DB);
-  const manualFunded = !!STS.findFundingEvent(DB.envelopePlan, eventType, null, asOfD);
-  const rows = cands.map(c => `<label>
-      <input type="radio" name="envFundSrc" value="${c.id}" ${c.funded ? "disabled" : ""}>
-      ${esc(c.description)} · ${fmtDate(c.date)} · ${fmt$(c.amount)}
-      ${c.funded ? '<span class="chip dim">already funded</span>' : ""}
-      <span class="when">${fmtDate(c.date)}</span>
-    </label>`).join("") || '<p class="hint">No matching deposit rows in the ledger.</p>';
-  openDlg(`
-    <h3>Fund ${esc(label)}</h3>
-    <p class="hint">Idempotent on (event, source or date). A matching event is a no-op. On a 409 from another device, reload — do not overwrite.</p>
-    <div class="checklist">${rows}
-      <label>
-        <input type="radio" name="envFundSrc" value="" ${manualFunded ? "disabled" : "checked"}>
-        Manual — ${fmtDate(asOfD)} (no source)
-        ${manualFunded ? '<span class="chip dim">already funded</span>' : ""}
-      </label>
-    </div>
-    <div class="dlg-actions">
-      <button class="ghost" type="button" onclick="closeDlg()">Cancel</button>
-      <button class="primary" type="button" id="envFundGo">Fund</button>
-    </div>
-  `);
-  $("envFundGo").onclick = () => {
-    const picked = document.querySelector('input[name="envFundSrc"]:checked');
-    if (!picked) { alert("Pick a source, or use the manual date."); return; }
-    const sourceId = picked.value === "" ? null : +picked.value;
-    const date = sourceId == null ? asOfD : (DB.ledger.find(e => e.id === sourceId) || {}).date || asOfD;
-    const res = STS.recordFundingEvent(DB, { eventType, date, sourceId, createdBy: currentEmail || "" });
-    closeDlg();
-    if (res.alreadyFunded) { alert("Already funded — no change."); return; }
-    if (!res.ok) { alert(res.reason || "Could not fund."); return; }
-    save();
-  };
-}
-
-function openMoveMoneyDialog() {
-  const asOfD = STS.asOf(DB);
-  const opts = STS.ENVELOPE_DEFS.filter(d => d.kind !== "fixed")
-    .map(d => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join("");
-  openDlg(`
-    <h3>Move money</h3>
-    <p class="hint">Logged reallocation — remaining is still funded − spent. The source envelope may go negative.</p>
-    <div class="frow">
-      <div class="f"><span>From</span><select id="envMoveFrom">${opts}</select></div>
-      <div class="f"><span>To</span><select id="envMoveTo">${opts}</select></div>
-    </div>
-    <div class="frow">
-      <div class="f"><span>Amount</span><input type="number" step="0.01" min="0" id="envMoveAmt" style="width:110px"></div>
-      <div class="f"><span>Date</span><input type="date" id="envMoveDate" value="${esc(asOfD)}"></div>
-    </div>
-    <div class="dlg-actions">
-      <button class="ghost" type="button" onclick="closeDlg()">Cancel</button>
-      <button class="primary" type="button" id="envMoveGo">Move</button>
-    </div>
-  `);
-  const sourceId = STS.newEnvelopeEventId();
-  $("envMoveGo").onclick = () => {
-    const from = $("envMoveFrom").value;
-    const to = $("envMoveTo").value;
-    const amount = parseFloat($("envMoveAmt").value);
-    const date = $("envMoveDate").value;
-    const res = STS.recordReallocate(DB, { from, to, amount, date, sourceId, createdBy: currentEmail || "" });
-    closeDlg();
-    if (res.alreadyFunded) { alert("Already recorded — no change."); return; }
-    if (!res.ok) { alert(res.reason || "Could not move money."); return; }
-    save();
-  };
-}
-
-function openEditPlanDialog() {
-  const phase = DB.envelopePlan.phase === 2 ? 2 : 1;
-  const adopted = STS.ADOPTED_PLAN_MONTHLY;
-  const fixedSum = STS.ENVELOPE_DEFS.filter(d => d.kind === "fixed")
-    .reduce((s, d) => s + STS.envelopeMonthly(d.id, phase, DB.envelopePlan), 0);
-  const rows = STS.ENVELOPE_DEFS.filter(d => d.kind !== "fixed").map(d => {
-    const m = STS.envelopeMonthly(d.id, phase, DB.envelopePlan);
-    return `<div class="frow">
-      <div class="f" style="flex:1"><span>${esc(d.name)}${d.kind === "paused" ? ' <span class="chip dim">paused</span>' : ""}</span>
-        <input type="number" step="0.01" min="0" data-env-monthly="${esc(d.id)}" value="${m}" style="width:110px"></div>
-    </div>`;
-  }).join("");
-  openDlg(`
-    <h3>Edit plan targets — Phase ${phase}</h3>
-    <p class="hint">Future funding uses these monthlies. Past events keep their recorded amounts. Fixed bills stay derived from Recurring.</p>
-    <div style="max-height:50vh;overflow:auto">${rows}</div>
-    <p class="hint" id="envPlanEditTotal"></p>
-    <div class="dlg-actions">
-      <button class="ghost" type="button" onclick="closeDlg()">Cancel</button>
-      <button class="primary" type="button" id="envPlanSave">Save targets</button>
-    </div>
-  `);
-  const inputs = () => [...document.querySelectorAll("[data-env-monthly]")];
-  const refresh = () => {
-    let tot = fixedSum;
-    inputs().forEach(inp => { tot += parseFloat(inp.value) || 0; });
-    tot = STS.r2(tot);
-    const drift = STS.r2(tot - adopted);
-    $("envPlanEditTotal").textContent = "Plan total " + fmt$(tot) + " / adopted " + fmt$(adopted) + "/mo" +
-      (drift ? " (drift " + fmt$(drift) + ")" : "");
-  };
-  inputs().forEach(inp => inp.addEventListener("input", refresh));
-  refresh();
-  $("envPlanSave").onclick = () => {
-    for (const inp of inputs()) {
-      const v = parseFloat(inp.value);
-      if (isNaN(v) || v < 0) { alert("Each monthly must be a number ≥ 0."); return; }
-      const res = STS.setEnvelopeMonthly(DB, inp.dataset.envMonthly, v, phase);
-      if (!res.ok) { alert(res.reason || "Could not save " + inp.dataset.envMonthly); return; }
-    }
-    closeDlg();
-    save();
-  };
-}
-
-function voidFundingEvent(eventId) {
-  if (!eventId) return;
-  if (!confirm("Void this funding event? A reversing entry is added; the original stays in the log.")) return;
-  const res = STS.recordReversal(DB, { reverses: eventId, createdBy: currentEmail || "" });
-  if (res.alreadyFunded) { alert("Already voided — no change."); return; }
-  if (!res.ok) { alert(res.reason || "Could not void."); return; }
-  save();
+  if (confirm("Throw away everything here and reload the sample seed data?")) { DB = STS.ensureAccountAnchors(buildSeed()); save(); }
 }
 
 // ---------------- settings tab ----------------
-function renderCategoryMappings() {
-  const mappings = STS.userCategoryMappings(DB);
-  $("categoryMappingsList").innerHTML = mappings.length
-    ? `<div class="scroll-x"><table>
-        <thead><tr><th>Category label</th><th>Envelope</th><th>Rule</th><th></th></tr></thead>
-        <tbody>${mappings.map((m, i) => `<tr>
-          <td>${esc(m.label)}</td>
-          <td>${esc(m.name || "Unknown envelope")}</td>
-          <td>${m.overridesBuiltIn ? '<span class="chip warn">overrides built-in</span>' : ""}
-              ${m.paused ? '<span class="chip warn">paused — spending may go over budget</span>' : ""}</td>
-          <td style="white-space:nowrap"><button class="mini" type="button" data-map-action="edit" data-map-index="${i}">Edit</button>
-              <button class="mini danger" type="button" data-map-action="delete" data-map-index="${i}">Delete</button></td>
-        </tr>`).join("")}</tbody>
-      </table></div>`
-    : '<p class="hint">No custom mappings yet. Built-in category rules still apply.</p>';
-}
-function openCategoryMappingDialog(previousLabel) {
-  const current = STS.userCategoryMappings(DB).find(m => m.label === previousLabel);
-  const options = STS.ENVELOPE_DEFS.map(d => `<option value="${esc(d.id)}" ${d.kind === "fixed" ? "disabled" : ""}
-    ${current && current.envelopeId === d.id ? "selected" : ""}>${esc(d.name)}${d.kind === "fixed" ? " (fixed — unavailable)" : ""}</option>`).join("");
-  openDlg(`
-    <h3>${current ? "Edit" : "Add"} category mapping</h3>
-    <p class="hint">Labels ignore case and extra spaces. Rows already filed keep their envelope when you change this rule.</p>
-    <div class="frow">
-      <div class="f"><span>Category label</span><input id="mapLabel" value="${esc(current ? current.label : "")}" size="26"></div>
-      <div class="f"><span>Envelope</span><select id="mapEnvelope"><option value="">Choose an envelope</option>${options}</select></div>
-    </div>
-    <p class="hint" id="mapTargetWarning" role="status"></p>
-    <p class="hint" id="mapError" role="alert"></p>
-    <div class="dlg-actions">
-      <button class="ghost" type="button" onclick="closeDlg()">Cancel</button>
-      <button class="primary" type="button" id="mapSave">Save mapping</button>
-    </div>
-  `);
-  const updateWarning = () => {
-    const d = STS.ENVELOPE_BY_ID[$("mapEnvelope").value];
-    $("mapTargetWarning").textContent = d && d.kind === "paused"
-      ? "This envelope is paused and receives no funding; spending will show as over budget."
-      : d && d.kind === "fixed"
-        ? "Fixed envelopes are derived from recurring bills and cannot be mapping targets."
-        : "";
-  };
-  $("mapEnvelope").addEventListener("change", updateWarning);
-  updateWarning();
-  $("mapSave").onclick = () => {
-    const result = STS.setUserCategoryMapping(DB, $("mapLabel").value, $("mapEnvelope").value, previousLabel);
-    if (!result.ok) { $("mapError").textContent = result.reason; return; }
-    closeDlg();
-    save();
-  };
-}
-function removeCategoryMapping(label) {
-  if (!confirm(`Delete the mapping for "${label}"? Rows already filed keep their envelope. Future rows fall back to the built-in map or review.`)) return;
-  if (STS.deleteUserCategoryMapping(DB, label)) save();
-}
 function renderSettings() {
   const s = DB.settings;
   $("setFreq").value = s.payFrequency;
@@ -3419,7 +2210,6 @@ function renderSettings() {
   $("setAsofMode").value = s.asOfMode;
   $("setAsofDate").value = s.asOfDate || "";
   $("setAsofDate").disabled = s.asOfMode !== "fixed";
-  renderCategoryMappings();
 }
 function bindSettings() {
   const s = () => DB.settings;
@@ -3431,15 +2221,6 @@ function bindSettings() {
   $("setHorizon").onchange = e => { const v = parseInt(e.target.value, 10); if (v >= 14 && v <= 365) { s().horizonDays = v; save(); } };
   $("setAsofMode").onchange = e => { s().asOfMode = e.target.value; if (e.target.value === "fixed" && !s().asOfDate) s().asOfDate = STS.todayStr(); save(); };
   $("setAsofDate").onchange = e => { if (e.target.value) { s().asOfDate = e.target.value; save(); } };
-  $("addCategoryMappingBtn").addEventListener("click", () => openCategoryMappingDialog());
-  $("categoryMappingsList").addEventListener("click", e => {
-    const button = e.target.closest("button[data-map-action]");
-    if (!button) return;
-    const mapping = STS.userCategoryMappings(DB)[+button.dataset.mapIndex];
-    if (!mapping) return;
-    if (button.dataset.mapAction === "edit") openCategoryMappingDialog(mapping.label);
-    if (button.dataset.mapAction === "delete") removeCategoryMapping(mapping.label);
-  });
 }
 
 // ---------------- dialog & tabs ----------------
@@ -3449,7 +2230,7 @@ function switchTab(name) {
   document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
   document.querySelectorAll("section.panel").forEach(p => p.classList.toggle("on", p.id === "panel-" + name));
   const moreBtn = document.getElementById("moreTabBtn");
-  if (moreBtn) moreBtn.classList.toggle("on", ["accounts", "recurring", "import", "backup", "settings"].includes(name));
+  if (moreBtn) moreBtn.classList.toggle("on", ["recurring", "import", "backup", "settings"].includes(name));
 }
 
 // ---------------- boot ----------------
@@ -3477,25 +2258,12 @@ document.addEventListener("DOMContentLoaded", () => {
   bindSortHeaders("cardsHead", sortState.cards, renderCards);
   bindSortHeaders("accountsHead", sortState.accounts, renderAccounts);
   bindSortHeaders("recurringHead", sortState.recurring, renderRecurring);
-  bindSortHeaders("envHead", sortState.envelopes, renderEnvelopes);
-  $("envPhaseRow").addEventListener("click", e => {
-    const b = e.target.closest("button[data-envphase]");
-    if (!b || !DB) return;
-    STS.setEnvelopePhase(DB, +b.dataset.envphase, STS.asOf(DB));
-    save();
-  });
-  $("envFundPaycheckBtn").addEventListener("click", () => openFundDialog("paycheck"));
-  $("envFundRentBtn").addEventListener("click", () => openFundDialog("rent"));
-  $("envMoveBtn").addEventListener("click", openMoveMoneyDialog);
-  $("envEditPlanBtn").addEventListener("click", openEditPlanDialog);
   $("runwayNet").addEventListener("change", render);
   $("addCardBtn").addEventListener("click", () => openReconcile(-1));
   $("addAcctBtn").addEventListener("click", () => openEditAccount(-1));
   $("addRecurringBtn").addEventListener("click", () => openEditRecurring(-1));
   $("genRecurringBtn").addEventListener("click", openGenerate);
   $("impPreviewBtn").addEventListener("click", previewImport);
-  const envRemapBtn = $("envRemapPreviewBtn");
-  if (envRemapBtn) envRemapBtn.addEventListener("click", previewEnvelopeRemapUi);
   $("exportBtn").addEventListener("click", exportJson);
   $("importJson").addEventListener("change", e => { if (e.target.files[0]) importJson(e.target.files[0]); e.target.value = ""; });
   $("resetBtn").addEventListener("click", resetSeed);
