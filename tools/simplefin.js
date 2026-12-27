@@ -163,6 +163,12 @@ function merge(STS, db, accounts, map) {
       else Object.assign(row, { type: amount > 0 ? "income" : "cash_expense", amount, [amount > 0 ? "dest" : "source"]: name, payMethod: amount > 0 ? "ACH" : "Debit", cashImpact: true });
       db.ledger.push(row);
       r.added.push(row);
+      // a charge for a bill that pays down a debt, with no scheduled row to confirm, still pays the debt
+      const bill = card && amount < 0 && db.recurring.find(b => b.payDownDebt && b.payMethod === name && Math.abs(b.amount + amount) < 0.005);
+      if (bill) {
+        Object.assign(row, { type: "recurring", recurringId: bill.id, description: bill.name });
+        db.ledger.push({ id: id++, ...STS.debtPaydownEvent(bill, date), status: "Cleared" });
+      }
     }
     report.push(r);
     targets.push({ a, r, card, account });
