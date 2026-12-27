@@ -1245,6 +1245,7 @@ function saveLocalCache() {
 }
 function save() {
   saveLocalCache();
+  editSeq++;
   localStorage.setItem(DIRTY_KEY, "1");
   render();
   scheduleSync();
@@ -1254,6 +1255,10 @@ function save() {
 const apiHeaders = () => ({ "Content-Type": "application/json", "X-STS-Request": "1" });
 let syncTimer = null;
 let syncInFlight = false;
+// Edits made on this page vs. edits the server has confirmed. Unequal means this page has unsaved work.
+let editSeq = 0;
+let savedSeq = 0;
+let conflictServer = null;
 
 function scheduleSync() {
   clearTimeout(syncTimer);
@@ -1266,26 +1271,46 @@ function showSyncBanner(html) {
 }
 function hideSyncBanner() { $("syncBanner").classList.remove("show"); }
 
+// The server holds `version`, which includes this page's edits up to `seq`. Edits made while that save
+// was in flight stay marked unsaved.
+function markSaved(version, seq) {
+  currentVersion = version;
+  savedSeq = seq;
+  localStorage.setItem(VERSION_KEY, String(version));
+  if (editSeq === seq) localStorage.removeItem(DIRTY_KEY);
+  hideSyncBanner();
+}
+
+// Same content, ignoring key order (and PHP turning an empty {} into []).
+function sameData(a, b) {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every(k => k in b && sameData(a[k], b[k]));
+}
+
 async function syncToServer() {
   if (syncInFlight) { scheduleSync(); return; }
   syncInFlight = true;
+  const seq = editSeq;
+  const payload = JSON.stringify({ data: DB, baseVersion: currentVersion });
   try {
     const res = await fetch("api/data.php", {
-      method: "POST", credentials: "same-origin", headers: apiHeaders(),
-      body: JSON.stringify({ data: DB, baseVersion: currentVersion })
+      method: "POST", credentials: "same-origin", headers: apiHeaders(), body: payload,
+      // lets a save started as the page closes still go out; browsers cap keepalive bodies at 64 KB
+      keepalive: new Blob([payload]).size < 60000
     });
     if (res.status === 401) { showSyncBanner("Signed out — <button class=\"primary mini\" onclick=\"location.reload()\">reload to sign in again</button>."); return; }
     if (res.status === 409) {
       const body = await res.json();
-      showSyncBanner("⚠ Changes were saved from another device — <button class=\"primary mini\" onclick=\"location.reload()\">reload to see the latest</button> before saving more.");
+      // An earlier save landed but its reply never arrived: the server already has exactly this.
+      if (body.data && sameData(body.data, JSON.parse(payload).data)) { markSaved(body.version, seq); return; }
+      showConflict(body);
       return;
     }
     if (!res.ok) { showSyncBanner("Couldn't save to the server — will retry on your next change."); return; }
     const body = await res.json();
-    currentVersion = body.version;
-    localStorage.setItem(VERSION_KEY, String(currentVersion));
-    localStorage.removeItem(DIRTY_KEY);
-    hideSyncBanner();
+    markSaved(body.version, seq);
   } catch (e) {
     showSyncBanner("Couldn't reach the server — will retry on your next change.");
   } finally {
@@ -1293,12 +1318,29 @@ async function syncToServer() {
   }
 }
 
+// The server has changes this page doesn't, and this page has changes the server doesn't. Reloading can't
+// merge them, so offer to keep this page's copy as a file and continue from the server's.
+function showConflict(server) {
+  conflictServer = server;
+  showSyncBanner(server.data
+    ? "⚠ Changes were saved from another device, so yours are not saved yet. <button class=\"primary mini\" onclick=\"takeServerCopy()\">download my copy and load the latest</button>"
+    : "⚠ Changes were saved from another device — <button class=\"primary mini\" onclick=\"location.reload()\">reload</button>.");
+}
+function takeServerCopy() {
+  localStorage.setItem(KEY + ".conflict", JSON.stringify(DB)); // second copy, in case the download is blocked
+  exportJson();
+  DB = STS.ensureAccountAnchors(conflictServer.data);
+  markSaved(conflictServer.version, editSeq);
+  saveLocalCache();
+  render();
+}
+
+// Tab hidden or closing: send anything still waiting on the debounce timer. It goes through syncToServer so
+// the new version number is recorded; ignoring the reply leaves this page permanently behind the server.
 function flushSyncNow() {
+  if (editSeq === savedSeq) return;
   clearTimeout(syncTimer);
-  fetch("api/data.php", {
-    method: "POST", credentials: "same-origin", keepalive: true, headers: apiHeaders(),
-    body: JSON.stringify({ data: DB, baseVersion: currentVersion })
-  }).catch(() => {});
+  syncToServer();
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && DB) flushSyncNow(); });
 window.addEventListener("pagehide", () => { if (DB) flushSyncNow(); });
@@ -1356,7 +1398,9 @@ async function boot() {
       // (e.g. it went offline mid-save) -- keep them rather than silently
       // discarding them for whatever the server currently has.
       DB = localCache;
-      currentVersion = Number(localStorage.getItem(VERSION_KEY)) || body.version;
+      const stored = localStorage.getItem(VERSION_KEY);
+      currentVersion = stored === null ? body.version : Number(stored);
+      editSeq++;
       showSyncBanner("Finishing a save from last time…");
       scheduleSync();
     } else {
@@ -1370,6 +1414,10 @@ async function boot() {
     // Offline or server unreachable: fall back to the local cache so the app
     // still opens, rather than hard-blocking on the login gate.
     DB = localCache || STS.ensureAccountAnchors(buildSeed());
+    // Keep the version this cache was based on. Resetting it to 0 here would let the next online load
+    // treat an old copy as current and overwrite newer changes on the server.
+    currentVersion = Number(localStorage.getItem(VERSION_KEY)) || 0;
+    if (localStorage.getItem(DIRTY_KEY) === "1") editSeq++;
     showSyncBanner("Couldn't reach the server — showing your last synced copy. Changes will sync once you're back online.");
     hideLoginGate();
     afterAuthed();
