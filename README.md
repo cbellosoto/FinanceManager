@@ -148,23 +148,63 @@ JSON**. Once the multi-user backend below is deployed, both people's devices syn
 Export/Import JSON is then just an extra safety-net backup, and the one-time way to migrate
 whatever you already had in local storage into the shared database (see below).
 
-## Pulling bank data with SimpleFIN (optional)
+## Gathering bank data (optional)
 
-[SimpleFIN Bridge](https://beta-bridge.simplefin.org) is a paid, read-only feed of bank and card balances and
-transactions. It does not provide statement balances or due dates, so those still go in through **Reconcile**.
-`tools/simplefin.js` needs Node 18+ and no packages.
+`tools/simplefin.js` needs Node 18+ and no packages. It never writes to the app: it produces a copy of your
+ledger that you review and load with **Backup → Import from JSON**. Export a fresh backup first each time,
+because importing replaces everything in the app. How the whole flow works, and how an agent can run it:
+[docs/gathering-data.md](docs/gathering-data.md).
+
+**SimpleFIN.** [SimpleFIN Bridge](https://beta-bridge.simplefin.org) is a paid, read-only feed of bank and card
+balances and transactions. It does not provide statement balances or due dates, so those still go in through
+**Reconcile**.
 
 1. On the Bridge: sign in, subscribe, connect your banks, and create a setup token.
-2. In a terminal: `node tools/simplefin.js connect`, then paste the token. It works once.
+2. `node tools/simplefin.js connect`, then paste the token. It works once.
 3. `node tools/simplefin.js pull` lists balances. Add `--since 2026-10-01` for older transactions, or
-   `--ledger your-backup.json` to compare with the app. The comparison needs
-   `~/.config/safe-to-spend/accounts.json`, such as `{ "bank account id": "Citi Checking" }`.
-4. `node tools/simplefin.js import --ledger your-backup.json` writes a new copy with bank activity added and
-   connected balances updated. Review it, then use **Backup → Import from JSON**. Export a fresh backup first
-   each time, because importing replaces everything in the app.
+   `--ledger your-backup.json` to compare with the app.
 
-The access link is saved in `~/.config/safe-to-spend/` and downloads in `~/.local/share/safe-to-spend/`,
-both readable only by you. Anyone holding the access link can read your transactions, so never commit it.
+**CSV files**, for banks SimpleFIN can't reach. SoFi, the Coinbase card and PayPal activity are understood.
+A SoFi file also sets the account balance; the card and PayPal files add history only. PayPal rows are taken
+only when they were bought on PayPal's own credit line.
+
+**Commands**
+
+| Command | What it does |
+|---|---|
+| `import --ledger backup.json [--csv file]...` | Copy of that ledger with SimpleFIN and CSV activity added |
+| `gather --folder DIR` | The same, from the newest export and every `.csv` in the folder |
+| `bills --ledger backup.json [--days 45] [--json]` | What is due, which account runs short and when, debt with no payment scheduled |
+
+**Robinhood card.** `--robinhood FILE` (or `robinhood-card.json` in the `gather` folder) takes the card answers
+saved by `tools/hermes-robinhood.py`; map it with `"robinhood-card": "ledger name"` in `accounts.json`.
+
+For an account with no feed, add `--balance "Name=1234.56"` to `import` or `gather` (for a card, what you owe).
+Add `--no-bank` to skip SimpleFIN. `gather` refuses an export more than two days old. Running twice adds
+nothing twice, and an import warns when a card shows a payment that never left your bank account.
+
+**Settings** live in `~/.config/safe-to-spend/`, not in this repo:
+
+`accounts.json` says which account is which:
+
+```json
+{ "SimpleFIN account id": "Checking", "csv:sofi": "Checking", "csv:coinbase": "My Card", "csv:paypal": "My Other Card" }
+```
+
+`rules.json` is optional. `payments` names card payments that only the bank sees; `bills` ties a debit or
+deposit to a recurring bill or paycheck by its id, even when the date or amount differs.
+
+```json
+{
+  "timezone": "America/Denver",
+  "since": "2026-10-01",
+  "payments": [ { "match": "^PAYPAL$", "card": "My Other Card" } ],
+  "bills": [ { "match": "MORTGAGE CO", "bill": "MORTG" } ]
+}
+```
+
+The access link is saved in the same folder and downloads in `~/.local/share/safe-to-spend/`, both readable
+only by you. Anyone holding the access link can read your transactions, so never commit it.
 
 ## Multi-user access (Google Sign-In + Hostinger)
 
