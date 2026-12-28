@@ -119,6 +119,8 @@ function compare(STS, db, accounts, map) {
 const txnDay = epoch => new Date(epoch * 1000).toISOString().slice(0, 10);
 const daysApart = (a, b) => Math.abs(Date.parse(a) - Date.parse(b)) / 86400000;
 const PAYMENT = /payment|pymt|\bpmt\b|autopay|directpay|thank you/i;
+const BOUNCED = /returned payment|payment returned|payment reversal/i;
+const OWN_TRANSFER = /\btransfer (to|from) (checking|savings|money market)\b/i;
 const REBALANCED = /rebalance: not verified/; // old scheduled rows that were set aside, not deleted
 
 // Fold bank activity into a ledger, then make each connected balance equal the bank's. Safe to repeat:
@@ -140,7 +142,10 @@ function merge(STS, db, accounts, map) {
       const key = a.id + ":" + t.id;
       if (known.has(key)) { r.had++; continue; }
       const amount = STS.r2(+t.amount);
-      const payment = !!card && amount > 0 && PAYMENT.test(t.description + " " + (t.payee || ""));
+      if (!amount) continue; // e.g. monthly "interest charge 0.00" lines
+      const text = t.description + " " + (t.payee || "");
+      // a bounced payment is that payment in reverse, not a purchase
+      const payment = !!card && (amount > 0 ? PAYMENT.test(text) : BOUNCED.test(text));
       const want = payment ? -amount : amount;
       const fits = e => !e.bankId && (e.status !== "Void" || REBALANCED.test(e.notes)) &&
         (card ? e.cardName === name && (e.type === "card_payment") === payment : e.source === name || e.dest === name) &&
@@ -161,6 +166,7 @@ function merge(STS, db, accounts, map) {
       if (payment) Object.assign(row, { type: "card_payment", amount: want, source: card.payFrom || "", dest: name, cardName: name, payMethod: "ACH", cashImpact: true, category: "Transfer" });
       else if (card) Object.assign(row, { type: amount > 0 ? "refund" : "card_purchase", amount, dest: name, cardName: name, payMethod: "Card", cashImpact: false });
       else Object.assign(row, { type: amount > 0 ? "income" : "cash_expense", amount, [amount > 0 ? "dest" : "source"]: name, payMethod: amount > 0 ? "ACH" : "Debit", cashImpact: true });
+      if (account && OWN_TRANSFER.test(text)) row.category = "Transfer";
       db.ledger.push(row);
       r.added.push(row);
       // a charge for a bill that pays down a debt, with no scheduled row to confirm, still pays the debt

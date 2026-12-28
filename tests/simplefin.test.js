@@ -94,6 +94,26 @@ const rejects = async p => p.then(() => null, e => e.message);
     ok("running it again adds nothing", book.ledger.length === size && again.added.length === 0 && STS.cardOwedNow(book, book.cards[0]) === 321);
   }
 
+  { // import: a bounced payment, a zero line and a move between your own accounts
+    const noon = Date.parse("2026-11-23T12:00:00Z") / 1000;
+    const tx = (id, amount, description) => ({ id, posted: noon, amount, description });
+    const book = {
+      settings: { asOfMode: "fixed", asOfDate: "2026-12-27" }, nextId: 1, recurring: [], ledger: [],
+      accounts: [{ name: "Checking", balance: 500, reconciledThrough: "2026-12-27", spendable: true }],
+      cards: [{ name: "Visa", balance: 300, reconciledThrough: "2026-12-27", payFrom: "Checking", treatAs: "Card" }]
+    };
+    sf.merge(STS, book, [
+      { id: "v", balance: "-300.00", "balance-date": Date.parse("2026-12-27T12:00:00Z") / 1000,
+        transactions: [tx("p", "779.35", "AUTOMATIC PAYMENT - THANK"), tx("r", "-779.35", "Returned Payment"), tx("z", "0.00", "INTEREST CHARGE")] },
+      { id: "c", balance: "500.00", "balance-date": Date.parse("2026-12-27T12:00:00Z") / 1000,
+        transactions: [tx("t", "-50.00", "Transfer to Money Market 05:09a")] }
+    ], { v: "Visa", c: "Checking" });
+    const row = k => book.ledger.find(e => e.bankId === k);
+    ok("a bounced payment reverses the payment", row("v:r").type === "card_payment" && row("v:r").amount === 779.35 && row("v:p").amount === -779.35);
+    ok("zero lines are left out", !row("v:z"));
+    ok("a move between accounts is filed as a transfer", row("c:t").category === "Transfer");
+  }
+
   console.log(`ok ${passed} passed, ${failed} failed`);
   process.exit(failed ? 1 : 0);
 })();
