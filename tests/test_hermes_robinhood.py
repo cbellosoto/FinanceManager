@@ -29,33 +29,30 @@ class Extract(unittest.TestCase):
         self.dir = tempfile.TemporaryDirectory()
         self.path = os.path.join(self.dir.name, "state.db")
         self.db = sqlite3.connect(self.path)
-        self.db.execute("create table messages (role text, content text, tool_call_id text, tool_calls text, timestamp real)")
+        self.db.execute("create table messages (role text, content text, tool_name text, timestamp real)")
 
     def tearDown(self):
         self.db.close()
         self.dir.cleanup()
 
-    def call(self, call_id, name, content, arguments="{}", age=0):
-        calls = json.dumps([{"id": call_id, "function": {"name": name, "arguments": arguments}}])
-        now = time.time() - age
-        self.db.execute("insert into messages values ('assistant', '', null, ?, ?)", (calls, now))
-        self.db.execute("insert into messages values ('tool', ?, ?, null, ?)", (content, call_id, now))
+    def result(self, tool_name, content, age=0):
+        """A tool-result row. Bridged and direct calls are both stored under the real tool name."""
+        self.db.execute("insert into messages values ('tool', ?, ?, ?)", (content, tool_name, time.time() - age))
         self.db.commit()
 
     def test_reads_all_pages_and_the_balance(self):
-        self.call("a", "mcp__robinhood__get_credit_card_account", wrapped({"credit_account": {"current_balance": "12.50"}}))
-        self.call("b", "mcp__robinhood__get_credit_transactions", wrapped({"transactions": [row(1), row(2)], "next": "c2"}))
+        self.result("mcp__robinhood__get_credit_card_account", wrapped({"credit_account": {"current_balance": "12.50"}}))
+        self.result("mcp__robinhood__get_credit_transactions", wrapped({"transactions": [row(1), row(2)], "next": "c2"}))
         balance, fetched, rows, complete = hr.collect(self.path, 1)
         self.assertEqual((balance, len(rows), complete), ("12.50", 2, False))
-        self.call("c", "tool_call", wrapped({"transactions": [row(2), row(3)]}),
-                  arguments=json.dumps({"name": "mcp__robinhood__get_credit_transactions"}))
+        self.result("mcp__robinhood__get_credit_transactions", wrapped({"transactions": [row(2), row(3)]}))
         balance, fetched, rows, complete = hr.collect(self.path, 1)
         self.assertEqual((len(rows), complete), (3, True))
         self.assertIsNotNone(fetched)
 
     def test_ignores_old_results_and_other_tools(self):
-        self.call("a", "terminal", wrapped({"transactions": [row(1)], "credit_account": {"current_balance": "1"}}))
-        self.call("b", "mcp__robinhood__get_credit_transactions", wrapped({"transactions": [row(2)]}), age=7200)
+        self.result("terminal", wrapped({"transactions": [row(1)], "credit_account": {"current_balance": "1"}}))
+        self.result("mcp__robinhood__get_credit_transactions", wrapped({"transactions": [row(2)]}), age=7200)
         self.assertEqual(hr.collect(self.path, 1), (None, None, [], False))
 
 

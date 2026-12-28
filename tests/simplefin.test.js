@@ -236,6 +236,23 @@ const rejects = async p => p.then(() => null, e => e.message);
     fs.rmSync(dir, { recursive: true });
   }
 
+  { // a bounce recorded by hand must survive until the bank posts it
+    const noon = d => Date.parse(d + "T12:00:00Z") / 1000;
+    const book = { settings: { asOfMode: "fixed", asOfDate: "2026-12-27", reserve: 0, mode: "Conservative", horizonDays: 60, payFrequency: "Biweekly", lastPayday: "2026-12-16", nextPayday: "2026-12-30", netPerPaycheck: 1000 },
+      nextId: 5, recurring: [], accounts: [], cards: [{ name: "Visa", balance: 140, reconciledThrough: "2026-12-27", treatAs: "Card", payFrom: "Main" }],
+      ledger: [{ id: 1, date: "2026-12-23", type: "card_payment", amount: 100, source: "Main", cardName: "Visa", dest: "Visa", cashImpact: true, status: "Cleared", notes: "" }] };
+    const bank = (owed, ...transactions) => ({ id: "card", balance: String(-owed), "balance-date": noon("2026-12-27"), transactions });
+    const owed = () => STS.cardOwedNow(book, book.cards[0]);
+    const [r] = sf.merge(STS, book, [bank(40)], { card: "Visa" });
+    ok("the bank's older balance does not erase it", owed() === 140 && r.held && r.held.bank === 40 && !r.set);
+    sf.merge(STS, book, [bank(40, { id: "r", posted: noon("2026-12-24"), amount: "-100", description: "Returned Payment" })], { card: "Visa" });
+    ok("once posted it is the same row", book.ledger.length === 1 && book.ledger[0].bankId === "card:r");
+    ok("and the bank's balance applies again", owed() === 40);
+    delete book.ledger[0].bankId;
+    sf.merge(STS, book, sf.manualFeeds(book, ["Visa=75"]), { "manual:Visa": "Visa" });
+    ok("a balance you type still wins", owed() === 75);
+  }
+
   console.log(`ok ${passed} passed, ${failed} failed`);
   process.exit(failed ? 1 : 0);
 })();

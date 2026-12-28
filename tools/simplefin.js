@@ -130,6 +130,13 @@ const REBALANCED = /rebalance: not verified/; // old scheduled rows that were se
 const ruleFits = (rule, text, amount) => new RegExp(rule.match, "i").test(text) && (rule.amount == null || Math.abs(Math.abs(amount) - rule.amount) < 0.005);
 const nearest = (rows, date) => rows.sort((x, y) => daysApart(x.date, date) - daysApart(y.date, date))[0];
 
+// A returned payment you recorded yourself, which the bank hasn't listed yet. Its balance can't include it.
+function unpostedReversal(db, card, today) {
+  const back = db.ledger.filter(e => e.type === "card_payment" && e.cardName === card && e.amount > 0 && e.status === "Cleared");
+  return back.find(e => !e.bankId && daysApart(e.date, today) <= 45 &&
+    !back.some(x => x.bankId && Math.abs(x.amount - e.amount) < 0.005 && daysApart(x.date, e.date) <= 30));
+}
+
 // Fold bank activity into a ledger, then make each reported balance equal the bank's. Safe to repeat:
 // every row taken from a bank remembers its transaction id.
 // rules.payments: [{ match, amount?, card }] names a card payment the card itself can't report.
@@ -217,6 +224,8 @@ function merge(STS, db, accounts, map, rules = {}) {
     if (a.balance == null) continue; // a file with history only: the ledger's own balance stands
     const asOf = day(a["balance-date"]);
     if (daysApart(asOf, today) > (a.maxAge || 3)) { r.stale = asOf; continue; } // don't overwrite with an old figure
+    const held = card && a.kind !== "manual" && unpostedReversal(db, card.name, today); // a typed balance still wins
+    if (held) { r.held = { date: held.date, amount: held.amount, bank: STS.r2(-a.balance), ledger: STS.cardOwedNow(db, card) }; continue; }
     const target = card || account;
     target.reconciledThrough = today;
     target.balance = 0;
@@ -351,6 +360,8 @@ function printMerge(report) {
     console.log(`\n${r.name}: ${r.added.length} added, ${r.confirmed.length} scheduled items confirmed, ${r.had} already there, ${r.pending} still pending at the bank`);
     for (const e of r.confirmed) console.log(`  confirmed ${e.date} ${money(e.amount)}  ${e.description}`);
     if (r.stale) console.log(`  balance NOT updated: the bank's figure is from ${r.stale}. Reconnect on the Bridge.`);
+    if (r.held) console.log(`  balance NOT updated: your ledger has a returned payment of ${r.held.amount.toFixed(2)} on ${r.held.date} that the bank has not posted.\n` +
+      `  The bank says ${r.held.bank.toFixed(2)}, your ledger says ${r.held.ledger.toFixed(2)}. If it did not bounce after all, delete that row in the app.`);
   }
 }
 

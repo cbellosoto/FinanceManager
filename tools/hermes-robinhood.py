@@ -22,17 +22,6 @@ WANTED = {
 }
 
 
-def effective_name(function):
-    """Hermes may route a call through its `tool_call` bridge; report the tool behind it."""
-    name = function.get("name")
-    if name != "tool_call":
-        return name
-    try:
-        return json.loads(function.get("arguments") or "{}").get("name")
-    except (ValueError, AttributeError):
-        return None
-
-
 def unwrap(obj):
     if isinstance(obj, dict):
         if isinstance(obj.get("data"), dict):
@@ -69,25 +58,17 @@ def payload(text):
 
 
 def collect(database, hours):
+    """Hermes stores each result under the tool's real name, whether it called it directly or through its
+    `tool_call` bridge, so the name alone picks them out. Output of other tools is never read."""
     db = sqlite3.connect(f"file:{database}?mode=ro", uri=True)
-    since = time.time() - hours * 3600
-    kinds = {}
-    for (calls,) in db.execute(
-            "select tool_calls from messages where role='assistant' and tool_calls is not null and timestamp > ?", (since,)):
-        for call in json.loads(calls) or []:
-            kind = WANTED.get(effective_name(call.get("function") or {}))
-            if kind:
-                for key in ("id", "call_id"):
-                    if call.get(key):
-                        kinds[call[key]] = kind
-
+    query = ("select tool_name, content, timestamp from messages "
+             "where role='tool' and tool_name in (?, ?) and timestamp > ? order by timestamp")
     rows, balance, fetched, complete = {}, None, None, False
-    for call_id, content, stamp in db.execute(
-            "select tool_call_id, content, timestamp from messages where role='tool' and timestamp > ? order by timestamp", (since,)):
-        data = kinds.get(call_id) and payload(content or "")
+    for name, content, stamp in db.execute(query, (*WANTED, time.time() - hours * 3600)):
+        data = payload(content or "")
         if not data:
             continue
-        if kinds[call_id] == "account":
+        if WANTED[name] == "account":
             balance = (data.get("credit_account") or {}).get("current_balance")
             fetched = int(stamp)
         elif isinstance(data.get("transactions"), list):

@@ -45,6 +45,8 @@ The tool loads the calculation engine from `index.html`, so it needs both files 
 - Pending and zero-amount lines are skipped. A returned payment is recorded as that payment in reverse.
 - A card that shows a payment the paying account never sent is reported as `CHECK: ... may have bounced`.
 - A balance older than a few days is never written over the ledger's own.
+- A returned payment you recorded by hand keeps the bank's balance from being written over it until the bank
+  posts that payment (45 days at most). A balance typed with `--balance` still wins.
 - `gather` refuses an app export more than two days old, because loading the copy replaces everything.
 
 ## Settings (never committed)
@@ -69,7 +71,8 @@ tells it to:
    approval. Each event carries `sts:<id>` so a later run finds it.
 
 The card script exists so that a language model never retypes an amount: it takes the server's answers from the
-session database, which it opens read-only.
+session database, which it opens read-only. It picks rows by the tool name Hermes stores on each result, so it
+does not matter whether the agent called the tool directly or through its `tool_call` bridge.
 
 To connect Robinhood to the agent, add the MCP server `https://agent.robinhood.com/mcp/trading` under the name
 `robinhood` with OAuth, limited to `get_credit_card_account` and `get_credit_transactions`, then sign in.
@@ -99,5 +102,9 @@ node tests/simplefin.test.js && node tests/sync.test.js && python3 tests/test_he
 |---|---|
 | 2026-12-27 | Read-only SimpleFIN client; import into a ledger copy; debt paydown, bounced payments, own transfers |
 | 2026-12-28 | CSV files (SoFi, Coinbase card, PayPal), typed balances, `gather`, `bills`, bounce warning, Robinhood card answers, agent setup |
+| 2026-12-28 | First agent run: card script fixed to the real stored shape (the agent patched it on the spot); hand-recorded returned payments no longer overwritten by the bank's older balance |
+
+An agent may edit its own skill or scripts while working. Compare the installed files with the repo before
+copying over them.
 
 The export-first habit matters most: if the app was changed after the export, loading the copy undoes that change.
